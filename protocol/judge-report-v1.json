@@ -1,0 +1,6 @@
+{
+  "secretBase64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "timestamp": "1760000000456",
+  "body": "{\"siteKey\":\"example\",\"domainId\":\"system\",\"userId\":\"pseudonym-1\",\"problemId\":\"P1000\",\"verdict\":\"AC\",\"score\":100,\"timeCostMs\":12,\"memoryCostKb\":256,\"codeLength\":45,\"timestamp\":1760000000123,\"eventId\":\"submission-42\"}",
+  "signature": "6747cd1b3eb060cca5f0980ffc672cc363e8c1a35acc71f3517b33a81b715559"
+}

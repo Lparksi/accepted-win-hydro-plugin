@@ -1,0 +1,25 @@
+{
+  "name": "accepted-win-hydro-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.20.0",
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "protocol",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
