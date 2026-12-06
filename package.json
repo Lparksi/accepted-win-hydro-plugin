@@ -8,18 +8,22 @@
     "node": ">=22"
   },
   "packageManager": "pnpm@10.20.0",
-  "main": "dist/index.js",
+  "main": "index.js",
   "files": [
+    "index.js",
     "dist",
+    "locales",
     "protocol",
+    "templates",
     "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "node --test"
+    "test": "pnpm build && node --test"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "typescript": "5.9.3"
   }
 }

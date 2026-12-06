@@ -1,0 +1,30 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<div class="section"><div class="section__body">
+  <h1>Accepted.win 教研任务</h1>
+  {% if message %}<p>{{ message }}</p>{% endif %}
+  {% if taskId %}
+  <p>任务 {{ taskId }}　状态 {{ status }}</p>
+  <a href="?taskId={{ taskId }}">刷新状态</a>
+  {% if status == 'completed' %}
+  <form method="post">
+    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+    <input type="hidden" name="taskId" value="{{ taskId }}">
+    <button class="primary button" name="action" value="download">下载产物</button>
+  </form>
+  {% endif %}
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+    <input type="hidden" name="requestId" value="{{ requestId }}">
+    <label>题目编号 <input name="problemId" maxlength="128" value="{{ problemId }}" required></label>
+    <label>生成约束（仅填写所需约束）<textarea name="constraints" maxlength="12000" required>{{ constraints }}</textarea></label>
+    <button class="primary button" name="action" value="testdata">生成测试数据</button>
+  </form>
+  <form method="post">
+    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+    <input type="hidden" name="requestId" value="{{ requestId }}">
+    <button class="primary button" name="action" value="weekly-report">生成学情周报</button>
+  </form>
+</div></div>
+{% endblock %}

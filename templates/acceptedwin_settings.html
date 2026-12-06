@@ -1,0 +1,15 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<div class="section"><div class="section__body">
+  <h1>Accepted.win 站点设置</h1>
+  <form method="post">
+    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+    <label>站点标识 <input name="siteKey" required maxlength="128" value="{{ siteKey }}"></label>
+    <label>签名密钥 <input type="password" name="secretKey" autocomplete="new-password" {% if not hasSecret %}required{% endif %}></label>
+    {% if hasSecret %}<p>已配置签名密钥，留空保留。</p>{% endif %}
+    <label>API 地址 <input type="url" name="apiBase" required value="{{ apiBase }}"></label>
+    <label>启用域 ID（每行一个，留空暂停上报和教师任务）<textarea name="domains">{{ domains }}</textarea></label>
+    <button class="primary button" type="submit">保存设置</button>
+  </form>
+</div></div>
+{% endblock %}
