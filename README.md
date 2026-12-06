@@ -22,10 +22,14 @@ hydrooj addon add /绝对路径/accepted-win-hydro-plugin
 
 启用域内具有「编辑域设置」权限的已登录用户可在域管理打开 **Accepted.win 教研任务**。提交测试数据任务时只上传教师填写的题号及约束，不自动读取或传输题面、提交源码或测试文件。题号可填写 Hydro 内部数字编号，与评测上报一致。也可触发该域周报，刷新任务状态，并下载云端已生成的产物。任务查询和下载同时校验当前域、发起人及云端站点。任务接口使用独立签名格式 `timestamp + "." + METHOD + "\\n" + pathname + "\\n" + rawBody`，请求头沿用评测协议，GET 正文为空。
 
+教师页的 **本域定时周报** 展示最多 20 条近期定时任务。同域管理教师可打开报告详情并下载已完成的产物。手动任务继续由原发起人查询和下载。失败状态显示经过映射的中文说明，未知错误统一显示处理失败。
+
+云端须提供签名接口 `GET /v1/tasks/weekly-report/scheduled/{domainId}`，并在任务详情和下载的成功响应中返回 `domainId` 与 `source`（`manual` 或 `scheduled`）。插件核对返回的域和来源后再展示状态或跳转下载。
+
 ## 验收范围
 
 在 Node.js 26.12.1 和隔离 MongoDB 7 上实际装载 [HydroOJ 4.19.1](https://registry.npmjs.org/hydrooj/-/hydrooj-4.19.1.tgz) 与 [HydroOJ 5.1.0](https://registry.npmjs.org/hydrooj/-/hydrooj-5.1.0.tgz)。v4 联调使用框架 0.1.5、工具包 1.4.32、默认 UI 4.56.0、HydroJudge 3.4.0。npm 浮动解析至工具包 1.5.9 时，v4 会在插件加载前因 `@hydrooj/utils/lib/status` 缺失退出。v5 联调使用默认 UI 4.59.1 和 HydroJudge 4.1.0。其他补丁版本未验收。
 
 两版均由合成学生通过 Hydro 提交客观题，真实 HydroJudge 判 AC，原云端验签接口返回成功并存入隔离 PostgreSQL。v5 同一提交重评产生新事件；v4 原事件重发返回 `duplicate: true`，清空启用域后新提交仍获 WA，云端无对应记录。普通学生访问管理端和教师入口被拒绝，设置页回读无密钥，无 CSRF 令牌保存被拒绝。编译型评测未覆盖，本地 HydroJudge 的编译器探测访问 `127.0.0.1:5050` 和 `[::1]:5050` 返回 `ECONNREFUSED`。
 
-v5 教师页向阶段五本地 API 提交了测试数据和周报任务，查询均走真实签名 API。重复提交同一表单返回相同的测试数据任务 ID。联调未启动生成 worker，下载实际生成的产物尚未验收。
+v5 教师页向阶段五本地 API 提交了测试数据和周报任务，重复提交同一表单返回相同的测试数据任务 ID。后续定时周报验收在 4.19.1 和 5.1.0 上使用真实云端调度入口、BullMQ worker 和私有 MinIO，由两名同域教师分别取得签名 PNG。两版均验证跨域、跨租户、未授权学生、缺少 CSRF 和他人手动任务访问被拒绝，以及已知错误映射和未知错误隐藏。

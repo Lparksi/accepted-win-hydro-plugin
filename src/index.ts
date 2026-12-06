@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
+import { matchesTaskScope, scheduledReports, taskIdPattern, taskQuery, taskView } from './tasks';
 
 type Config = Connection & { domains: string[]; identityKey: string };
 type Fields = Record<string, unknown>;
@@ -34,7 +35,6 @@ interface Context {
   on(name: 'record/judge', callback: (record: RecordSnapshot, updated: boolean, problem?: { tag?: string[] }) => void): void;
 }
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 
 export function apply(ctx: Context) {
@@ -124,26 +124,35 @@ export function apply(ctx: Context) {
       this.config = config;
     }
 
-    async render(requestId = randomUUID().toString(), taskId = '', status = '', message = '', draft: Fields = {}) {
+    render(body: Fields = {}) {
       this.response.template = 'acceptedwin_teacher.html';
-      this.response.body = { acceptedWinCsrf: csrf(this), requestId, taskId, status, message, ...draft };
+      this.response.body = { acceptedWinCsrf: csrf(this), requestId: randomUUID(), ...body };
     }
 
     async get() {
       const id = text(this.args.taskId);
-      if (!id) return this.render();
-      await this.checkTask(id);
-      const response = await request(this.config, 'GET', '/v1/tasks/' + id, '', true).catch(() => null);
-      const result = response?.ok ? await response.json() : null;
-      if (!response?.ok) await response?.body?.cancel();
-      return this.render(undefined, id, result?.status ?? '', result ? '' : '暂时无法查询任务。');
+      if (id) {
+        const task = await this.checkTask(id);
+        return this.render({ task, message: task ? '' : '暂时无法查询任务。' });
+      }
+      const result = await taskQuery(this.config, '/v1/tasks/weekly-report/scheduled/' + encodeURIComponent(this.domainId));
+      this.render({ showScheduled: true, scheduled: scheduledReports(result, this.domainId) });
     }
 
     async checkTask(id: string) {
-      if (!uuid.test(id) || !(await tasks().findOne({
+      if (!taskIdPattern.test(id)) throw new AccessDeniedError();
+      const result = await taskQuery(this.config, '/v1/tasks/' + id);
+      const task = taskView(result, id);
+      if (task && matchesTaskScope(result, this.domainId, 'scheduled')) {
+        return { ...task, source: 'scheduled' as const };
+      }
+      if (!(await tasks().findOne({
         _id: id, domainId: this.domainId, uid: this.user._id,
         siteKey: this.config.siteKey, apiBase: this.config.apiBase,
       }))) throw new AccessDeniedError();
+      if (!result) return null;
+      if (!task || !matchesTaskScope(result, this.domainId, 'manual')) throw new AccessDeniedError();
+      return { ...task, source: 'manual' as const };
     }
 
     async post() {
@@ -151,21 +160,27 @@ export function apply(ctx: Context) {
       const operation = text(this.args.action);
       if (operation === 'download') {
         const id = text(this.args.taskId);
-        await this.checkTask(id);
-        const response = await request(this.config, 'GET', '/v1/tasks/' + id + '/download', '', true)
-          .catch(() => null);
-        if (response?.ok) {
-          const result = await response.json();
-          this.response.redirect = secureUrl(result.url).href;
-        } else {
-          await response?.body?.cancel();
-          await this.render(undefined, id, '', '暂时无法下载任务产物。');
+        const task = await this.checkTask(id);
+        if (task?.status === 'completed') {
+          const result = await taskQuery(this.config, '/v1/tasks/' + id + '/download');
+          if (result && typeof result === 'object') {
+            if (!matchesTaskScope(result, this.domainId, task.source)) throw new AccessDeniedError();
+            if ('url' in result && typeof result.url === 'string') {
+              try {
+                this.response.redirect = secureUrl(result.url).href;
+                return;
+              } catch {
+                // The download link did not meet the configured transport policy.
+              }
+            }
+          }
         }
+        this.render({ task, message: '暂时无法下载任务产物。' });
         return;
       }
 
       const requestId = text(this.args.requestId);
-      if (!uuid.test(requestId)) throw new ValidationError('requestId');
+      if (!taskIdPattern.test(requestId)) throw new ValidationError('requestId');
       let payload: Fields = { domainId: this.domainId, requestId };
       if (operation === 'testdata') {
         const problemId = text(this.args.problemId);
@@ -183,12 +198,15 @@ export function apply(ctx: Context) {
         .catch(() => null);
       if (!response?.ok) {
         await response?.body?.cancel();
-        await this.render(requestId, '', '', response?.status === 402 ? '任务额度不足。' : '任务未确认，可重新提交。',
-          operation === 'testdata' ? { problemId: payload.problemId, constraints: payload.constraints } : {});
+        this.render({
+          requestId,
+          message: response?.status === 402 ? '任务额度不足。' : '任务未确认，可重新提交。',
+          ...(operation === 'testdata' ? { problemId: payload.problemId, constraints: payload.constraints } : {}),
+        });
         return;
       }
       const { id } = await response.json();
-      if (typeof id !== 'string' || !uuid.test(id)) throw new Error('Invalid task response');
+      if (typeof id !== 'string' || !taskIdPattern.test(id)) throw new Error('Invalid task response');
       await tasks().updateOne({ _id: id }, {
         $setOnInsert: { domainId: this.domainId, uid: this.user._id, siteKey: this.config.siteKey, apiBase: this.config.apiBase },
       }, { upsert: true });
