@@ -1,50 +1,96 @@
 {% extends "layout/basic.html" %}
 {% block content %}
-<div class="section"><div class="section__body">
-  <h1>Accepted.win 教研任务</h1>
-  {% if message %}<p>{{ message }}</p>{% endif %}
-  {% if task %}
-  <p>{% if task.source == 'scheduled' %}定时周报{% else %}手动任务{% endif %} {{ task.id }} · {{ task.statusLabel }}</p>
-  {% if task.failure %}<p>{{ task.failure }}</p>{% endif %}
-  <a href="?taskId={{ task.id }}">刷新状态</a>
-  {% if task.status == 'completed' %}
-  <form method="post">
-    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
-    <input type="hidden" name="taskId" value="{{ task.id }}">
-    <button class="primary button" name="action" value="download">下载产物</button>
-  </form>
-  {% endif %}
-  {% endif %}
-  {% if showScheduled %}
-  <h2>本域定时周报</h2>
-  {% if scheduled and scheduled.length %}
-  <ul>
-    {% for report in scheduled %}
-    <li>
-      <a href="?taskId={{ report.id }}">{{ report.createdAt }} · {{ report.statusLabel }}</a>
-      {% if report.failure %}<p>{{ report.failure }}</p>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% elif scheduled %}
-  <p>暂无定时周报。</p>
-  {% else %}
-  <p>暂时无法查询定时周报。</p>
-  {% endif %}
-  {% else %}
-  <p><a href="?">查看本域定时周报</a></p>
-  {% endif %}
-  <form method="post">
-    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
-    <input type="hidden" name="requestId" value="{{ requestId }}">
-    <label>题目编号 <input name="problemId" maxlength="128" value="{{ problemId }}" required></label>
-    <label>生成约束（仅填写所需约束）<textarea name="constraints" maxlength="12000" required>{{ constraints }}</textarea></label>
-    <button class="primary button" name="action" value="testdata">生成测试数据</button>
-  </form>
-  <form method="post">
-    <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
-    <input type="hidden" name="requestId" value="{{ requestId }}">
-    <button class="primary button" name="action" value="weekly-report">生成学情周报</button>
-  </form>
-</div></div>
+{% include "partials/acceptedwin_styles.html" %}
+<div class="aw-root" data-aw-page="{{ view }}">
+  {% include "partials/acceptedwin_nav.html" %}
+
+  <main class="aw-main">
+    {% if message %}
+    <div class="aw-banner aw-banner--{{ messageTone or 'info' }}" role="alert" data-aw-banner="{{ messageTone or 'info' }}">
+      <div class="aw-banner-lead">
+        <svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ message }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if view == 'testdata' %}
+      {% include "partials/acceptedwin_testdata.html" %}
+    {% elif view == 'detail' %}
+      {% include "partials/acceptedwin_detail.html" %}
+    {% elif view == 'reports' %}
+      {% include "partials/acceptedwin_reports.html" %}
+    {% elif view == 'scheduled' %}
+      {% include "partials/acceptedwin_scheduled.html" %}
+    {% else %}
+      {% include "partials/acceptedwin_workbench.html" %}
+    {% endif %}
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.querySelector('.aw-root');
+  if (!root) return;
+
+  var chips = root.querySelectorAll('[data-aw-filter]');
+  if (chips.length) {
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var target = chip.getAttribute('data-aw-filter');
+        chips.forEach(function (c) { c.classList.toggle('is-active', c === chip); });
+        var items = root.querySelectorAll('[data-aw-filter-item]');
+        var visible = 0;
+        items.forEach(function (item) {
+          var match = target === 'all' || item.getAttribute('data-aw-filter-item') === target;
+          item.classList.toggle('aw-hidden', !match);
+          if (match) visible += 1;
+        });
+        var emptyEl = root.querySelector('#aw-filter-empty');
+        if (emptyEl) emptyEl.classList.toggle('aw-hidden', visible > 0);
+      });
+    });
+  }
+
+  var constraintsEl = root.querySelector('#aw-td-constraints');
+  var bytesEl = root.querySelector('#aw-td-bytes');
+  if (constraintsEl && bytesEl && typeof TextEncoder !== 'undefined') {
+    var encoder = new TextEncoder();
+    var updateBytes = function () {
+      var len = encoder.encode(constraintsEl.value).length;
+      bytesEl.textContent = len + ' / 12000 字节';
+      bytesEl.style.color = len > 12000 ? 'var(--aw-error)' : '';
+    };
+    updateBytes();
+    constraintsEl.addEventListener('input', updateBytes);
+  }
+
+  root.querySelectorAll('form[data-aw-submit-lock]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (form.getAttribute('data-aw-submitting') === '1') {
+        event.preventDefault();
+        return;
+      }
+      var submitter = event.submitter || form.querySelector('button[type="submit"]');
+      if (submitter && submitter.name) {
+        var hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = submitter.name;
+        hidden.value = submitter.value;
+        form.appendChild(hidden);
+      }
+      form.setAttribute('data-aw-submitting', '1');
+      if (submitter) {
+        submitter.disabled = true;
+        var loadingText = submitter.getAttribute('data-aw-loading-text');
+        if (loadingText) {
+          var labelSpan = submitter.querySelector('span:last-child');
+          if (labelSpan) labelSpan.textContent = loadingText;
+          else submitter.textContent = loadingText;
+        }
+      }
+    });
+  });
+})();
+</script>
 {% endblock %}

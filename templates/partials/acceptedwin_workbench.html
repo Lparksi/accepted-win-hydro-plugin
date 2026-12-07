@@ -1,0 +1,190 @@
+<div class="aw-page-head">
+  <div class="aw-page-head-text">
+    <h1 class="aw-headline-md">教师工作台（{{ domainName }}）</h1>
+    <p class="aw-body-md">发起单题 20 组测试数据生成或手动班级学情周报 PNG，查看任务当前状态并进入详情刷新结果。</p>
+  </div>
+  <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--secondary">
+    <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    <span>手动刷新队列</span>
+  </a>
+</div>
+
+{% if unavailableCount %}
+<div class="aw-banner aw-banner--warning" role="status">
+  <div class="aw-banner-lead">
+    <svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>有 {{ unavailableCount }} 条历史任务暂无法从云端同步状态，请稍后点击「手动刷新队列」。</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="aw-grid-12">
+  <section class="aw-col-4 aw-stack-md" aria-label="域级教师操作">
+    <article class="aw-card">
+      <div class="aw-row" style="align-items:flex-start;flex-wrap:nowrap;">
+        <span class="aw-icon-box aw-icon-box--primary" aria-hidden="true">
+          <svg class="aw-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <div class="aw-stack-xs">
+          <h2 class="aw-title-md">生成单题测试数据 ZIP</h2>
+          <p class="aw-body-sm">为当前域内单道题目填写约束条件，固定生成 20 组输入输出对与 config.yaml。</p>
+        </div>
+      </div>
+      <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--primary aw-btn--full">
+        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>前往测试数据表单</span>
+      </a>
+    </article>
+
+    <article class="aw-card">
+      <div class="aw-row" style="align-items:flex-start;flex-wrap:nowrap;">
+        <span class="aw-icon-box aw-icon-box--secondary" aria-hidden="true">
+          <svg class="aw-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </span>
+        <div class="aw-stack-xs">
+          <h2 class="aw-title-md">手动生成班级学情周报 PNG</h2>
+          <p class="aw-body-sm">为当前授权域手动触发一次班级汇总周报渲染，生成个人任务（仅发起人可见）。</p>
+        </div>
+      </div>
+      <form method="post" action="{{ postUrl }}" data-aw-submit-lock>
+        <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+        <input type="hidden" name="requestId" value="{{ requestId }}">
+        <input type="hidden" name="fromView" value="workbench">
+        <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--secondary aw-btn--full">
+          <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>发起手动周报任务</span>
+        </button>
+      </form>
+    </article>
+  </section>
+
+  <section class="aw-col-8 aw-stack-md" aria-label="个人近期任务状态汇总">
+    <div class="aw-row-between">
+      <div class="aw-filter-bar" role="group" aria-label="任务状态筛选">
+        <button type="button" class="aw-chip is-active" data-aw-filter="all">全部 ({{ taskCounts.total }})</button>
+        <button type="button" class="aw-chip" data-aw-filter="active">进行中 ({{ taskCounts.active }})</button>
+        <button type="button" class="aw-chip" data-aw-filter="failed">执行失败 ({{ taskCounts.failed }})</button>
+        <button type="button" class="aw-chip" data-aw-filter="completed">已完成 ({{ taskCounts.completed }})</button>
+      </div>
+      <span class="aw-mono-sm aw-body-sm">上次刷新：{{ refreshedAt }}</span>
+    </div>
+
+    {% if manualTasks and manualTasks.length %}
+    <div class="aw-table-wrap aw-desktop-only">
+      <table class="aw-table">
+        <thead>
+          <tr>
+            <th scope="col">任务对象</th>
+            <th scope="col">当前状态</th>
+            <th scope="col">说明</th>
+            <th scope="col" class="aw-th-right">详情</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in manualTasks %}
+          {% if item.status == 'failed' %}
+          <tr data-aw-filter-item="{{ item.filterBucket }}">
+            <td colspan="4">
+              <div class="aw-stack-sm">
+                <div class="aw-row-between">
+                  <div class="aw-row" style="gap:12px;">
+                    <div class="aw-stack-xs">
+                      <span class="aw-mono-md">{{ item.title }}</span>
+                      <span class="aw-body-sm">{{ item.subtitle }}{% if item.createdAt %} · {{ item.createdAt }}{% endif %}</span>
+                    </div>
+                    <span class="aw-badge aw-badge--error">执行失败</span>
+                  </div>
+                  <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
+                </div>
+                <div class="aw-safe-error">安全提示：{{ item.failure }}</div>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr data-aw-filter-item="{{ item.filterBucket }}">
+            <td>
+              <div class="aw-stack-xs">
+                <span class="aw-mono-md">{{ item.title }}</span>
+                <span class="aw-body-sm">{{ item.subtitle }}{% if item.createdAt %} · {{ item.createdAt }}{% endif %}</span>
+              </div>
+            </td>
+            <td>
+              {% if item.status == 'completed' %}
+              <span class="aw-badge aw-badge--success">已完成</span>
+              {% elif item.status == 'pending' %}
+              <span class="aw-badge aw-badge--warning">排队中</span>
+              {% else %}
+              <span class="aw-badge aw-badge--running">处理中</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.status == 'completed' %}
+              <span class="aw-body-sm">{{ item.artifactTitle }}</span>
+              {% else %}
+              <span class="aw-body-sm">正在处理，请点击详情或手动刷新</span>
+              {% endif %}
+            </td>
+            <td class="aw-td-right">
+              {% if item.status == 'completed' %}
+              <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-btn aw-btn--primary aw-btn--sm">查看与下载</a>
+              {% else %}
+              <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="aw-stack-sm aw-mobile-only">
+      {% for item in manualTasks %}
+      <article class="aw-card aw-card--compact" data-aw-filter-item="{{ item.filterBucket }}">
+        <div class="aw-row-between">
+          <span class="aw-mono-md">{{ item.title }}</span>
+          {% if item.status == 'completed' %}
+          <span class="aw-badge aw-badge--success">已完成</span>
+          {% elif item.status == 'failed' %}
+          <span class="aw-badge aw-badge--error">执行失败</span>
+          {% elif item.status == 'pending' %}
+          <span class="aw-badge aw-badge--warning">排队中</span>
+          {% else %}
+          <span class="aw-badge aw-badge--running">处理中</span>
+          {% endif %}
+        </div>
+        {% if item.status == 'failed' %}
+        <div class="aw-safe-error">安全提示：{{ item.failure }}</div>
+        {% else %}
+        <span class="aw-body-sm">{{ item.subtitle }}</span>
+        {% endif %}
+        <div class="aw-row-between">
+          <span class="aw-mono-sm aw-body-sm">{{ item.createdAt or item.shortId }}</span>
+          {% if item.status == 'completed' %}
+          <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-btn aw-btn--primary aw-btn--sm">查看与下载</a>
+          {% else %}
+          <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-link">查看详情 →</a>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div id="aw-filter-empty" class="aw-empty aw-hidden">
+      <p class="aw-body-md">当前筛选条件下暂无匹配的任务记录。</p>
+    </div>
+    {% else %}
+    <div class="aw-empty">
+      <span class="aw-empty-icon" aria-hidden="true">
+        <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+      </span>
+      <h2 class="aw-title-md">您在本域暂无近期手动教研任务</h2>
+      <p class="aw-body-md">可前往测试数据表单发起单题 20 组造数，或直接发起当前授权域的手动学情周报（仅发起人可见）。定时周报请前往「定时周报」标签查看。</p>
+      <div class="aw-row">
+        <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--primary">前往测试数据表单</a>
+        <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">查看本域定时周报</a>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+</div>

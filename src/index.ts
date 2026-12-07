@@ -1,9 +1,35 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
-import { matchesTaskScope, scheduledReports, taskIdPattern, taskQuery, taskView } from './tasks';
+import {
+  buildTaskDisplay,
+  formatClockTime,
+  formatUtcTime,
+  matchesTaskScope,
+  normalizeTeacherView,
+  scheduledReports,
+  summarizeStatusCounts,
+  type TaskDisplay,
+  taskIdPattern,
+  type TaskKind,
+  taskQuery,
+  taskView,
+  type TeacherView,
+  validateSettingsInput,
+  validateTestdataInput,
+} from './tasks';
 
-type Config = Connection & { domains: string[]; identityKey: string };
+type Config = Connection & { domains: string[]; identityKey: string; updatedAt?: Date };
 type Fields = Record<string, unknown>;
+interface LocalTask {
+  _id: string;
+  domainId: string;
+  uid: number;
+  siteKey: string;
+  apiBase: string;
+  taskType?: TaskKind;
+  problemId?: string;
+  createdAt?: Date;
+}
 interface RecordSnapshot {
   _id: { toString(): string };
   judgeAt: Date | null;
@@ -21,9 +47,9 @@ interface RecordSnapshot {
 interface Page {
   args: Fields;
   session: { acceptedWinCsrf?: string };
-  user: { _id: number };
-  domain: { _id: string };
-  response: { body: Fields; template: string; redirect: string };
+  user: { _id: number; uname?: string };
+  domain: { _id: string; name?: string };
+  response: { body: Fields; template: string; redirect: string; status?: number };
   checkPriv(priv: number): void;
   checkPerm(perm: bigint): void;
   url(route: string, params?: Fields): string;
@@ -33,6 +59,11 @@ interface Context {
   Route(name: string, path: string, handler: PageClass): void;
   injectUI(...args: unknown[]): void;
   on(name: 'record/judge', callback: (record: RecordSnapshot, updated: boolean, problem?: { tag?: string[] }) => void): void;
+}
+interface CursorLike<T> {
+  sort(spec: Fields): CursorLike<T>;
+  limit(n: number): CursorLike<T>;
+  toArray(): Promise<T[]>;
 }
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
@@ -49,6 +80,7 @@ export function apply(ctx: Context) {
     AccessDeniedError: new () => Error;
     db: { db: { collection(name: string): {
       findOne<T>(filter: Fields): Promise<T | null>;
+      find<T>(filter: Fields): CursorLike<T>;
       updateOne(filter: Fields, update: Fields, options: { upsert: boolean }): Promise<unknown>;
     } } };
     StorageModel: { getMeta(path: string): Promise<{ size: number } | null> };
@@ -71,42 +103,101 @@ export function apply(ctx: Context) {
       this.checkPriv(PRIV.PRIV_EDIT_SYSTEM);
     }
 
-    async get() {
-      const config = await loadConfig();
+    renderSettings(params: {
+      siteKey: string;
+      apiBase: string;
+      domains: string;
+      hasSecret: boolean;
+      isPaused: boolean;
+      saved: boolean;
+      updatedAt: string;
+      firstEnabledDomain: string;
+      errors?: Partial<Record<'apiBase' | 'siteKey' | 'secretKey' | 'domains', string>>;
+      errorMessage?: string;
+    }) {
       this.response.template = 'acceptedwin_settings.html';
       this.response.body = {
         acceptedWinCsrf: csrf(this),
+        siteKey: params.siteKey,
+        apiBase: params.apiBase,
+        domains: params.domains,
+        hasSecret: params.hasSecret,
+        isPaused: params.isPaused,
+        saved: params.saved,
+        updatedAt: params.updatedAt,
+        firstEnabledDomain: params.firstEnabledDomain,
+        teacherUrl: params.firstEnabledDomain
+          ? this.url(teacherRoute, { domainId: params.firstEnabledDomain })
+          : '',
+        adminName: this.user.uname || '站点管理员',
+        errors: params.errors ?? {},
+        errorMessage: params.errorMessage ?? '',
+      };
+    }
+
+    async get() {
+      const config = await loadConfig();
+      const domainList = config?.domains ?? [];
+      this.renderSettings({
         siteKey: config?.siteKey ?? '',
         apiBase: config?.apiBase ?? '',
-        domains: config?.domains.join('\n') ?? '',
+        domains: domainList.join('\n'),
         hasSecret: Boolean(config?.secretKey),
-      };
+        isPaused: domainList.length === 0,
+        saved: text(this.args.saved) === '1',
+        updatedAt: formatUtcTime(config?.updatedAt),
+        firstEnabledDomain: domainList[0] ?? '',
+      });
     }
 
     async post() {
       csrf(this, true);
-      const siteKey = text(this.args.siteKey);
-      const replacement = text(this.args.secretKey);
-      const domains = [...new Set(text(this.args.domains).split(/[\s,]+/).filter(Boolean))];
       const saved = await loadConfig();
-      if (!/^[A-Za-z0-9_-]{1,128}$/.test(siteKey)) throw new ValidationError('siteKey');
-      const secretKey = replacement || saved?.secretKey;
-      if (!secretKey || !/^[A-Za-z0-9+/]{43}=$/.test(secretKey)
-        || Buffer.from(secretKey, 'base64').toString('base64') !== secretKey) throw new ValidationError('secretKey');
-      if (domains.some(domain => !identifier(domain))) throw new ValidationError('domains');
-      let apiBase: string;
-      try {
-        const url = secureUrl(text(this.args.apiBase));
-        if (url.pathname !== '/' || url.search || url.hash) throw new Error();
-        apiBase = url.origin;
-      } catch {
-        throw new ValidationError('apiBase');
+      const rawSiteKey = text(this.args.siteKey);
+      const rawSecret = text(this.args.secretKey);
+      const rawApiBase = text(this.args.apiBase);
+      const rawDomains = typeof this.args.domains === 'string' ? this.args.domains : '';
+      const validated = validateSettingsInput({
+        siteKey: rawSiteKey,
+        secretKey: rawSecret,
+        apiBase: rawApiBase,
+        domainsRaw: rawDomains,
+        savedSecret: saved?.secretKey,
+      });
+
+      if (!validated.ok) {
+        this.response.status = 400;
+        const savedDomains = saved?.domains ?? [];
+        this.renderSettings({
+          siteKey: rawSiteKey,
+          apiBase: rawApiBase,
+          domains: rawDomains.trim(),
+          hasSecret: Boolean(saved?.secretKey),
+          isPaused: validated.domains.length === 0,
+          saved: false,
+          updatedAt: formatUtcTime(saved?.updatedAt),
+          firstEnabledDomain: savedDomains[0] ?? '',
+          errors: validated.errors,
+          errorMessage: '配置校验失败：请检查标红字段后重新保存。',
+        });
+        return;
       }
+
+      const now = new Date();
       await configStore().updateOne({ _id: 'site' }, {
-        $set: { siteKey, apiBase, domains, ...(replacement ? { secretKey } : {}) },
-        $setOnInsert: { identityKey: randomBytes(32).toString('base64'), ...(replacement ? {} : { secretKey }) },
+        $set: {
+          siteKey: validated.siteKey,
+          apiBase: validated.apiBase,
+          domains: validated.domains,
+          updatedAt: now,
+          ...(validated.replacementSecret ? { secretKey: validated.secretKey } : {}),
+        },
+        $setOnInsert: {
+          identityKey: randomBytes(32).toString('base64'),
+          ...(validated.replacementSecret ? {} : { secretKey: validated.secretKey }),
+        },
       }, { upsert: true });
-      this.response.redirect = this.url(settingsRoute);
+      this.response.redirect = this.url(settingsRoute, { query: { saved: '1' } });
     }
   }
 
@@ -124,40 +215,188 @@ export function apply(ctx: Context) {
       this.config = config;
     }
 
-    render(body: Fields = {}) {
+    pageUrl(query?: Fields) {
+      return this.url(teacherRoute, { domainId: this.domainId, ...(query ? { query } : {}) });
+    }
+
+    render(view: TeacherView | 'detail', body: Fields = {}) {
       this.response.template = 'acceptedwin_teacher.html';
-      this.response.body = { acceptedWinCsrf: csrf(this), requestId: randomUUID(), ...body };
+      const domainName = text(this.domain.name) || this.domainId;
+      this.response.body = {
+        acceptedWinCsrf: csrf(this),
+        requestId: randomUUID(),
+        view,
+        domainId: this.domainId,
+        domainName,
+        teacherName: this.user.uname || '域教师',
+        refreshedAt: formatClockTime(),
+        navUrls: {
+          workbench: this.pageUrl(),
+          testdata: this.pageUrl({ view: 'testdata' }),
+          reports: this.pageUrl({ view: 'reports' }),
+          scheduled: this.pageUrl({ view: 'scheduled' }),
+        },
+        postUrl: this.pageUrl(),
+        message: '',
+        messageTone: 'info',
+        ...body,
+      };
+    }
+
+    async loadRecentManualTasks(limit = 12): Promise<{ items: TaskDisplay[]; unavailableCount: number }> {
+      let docs: LocalTask[] = [];
+      try {
+        docs = await tasks().find<LocalTask>({
+          domainId: this.domainId,
+          uid: this.user._id,
+          siteKey: this.config.siteKey,
+          apiBase: this.config.apiBase,
+        }).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray();
+      } catch {
+        return { items: [], unavailableCount: 0 };
+      }
+
+      if (!docs.length) return { items: [], unavailableCount: 0 };
+      let unavailableCount = 0;
+      const settled = await Promise.all(docs.map(async (doc) => {
+        const result = await taskQuery(this.config, '/v1/tasks/' + doc._id);
+        if (!result) {
+          unavailableCount += 1;
+          return null;
+        }
+        const view = taskView(result, doc._id);
+        if (!view || !matchesTaskScope(result, this.domainId, 'manual')) return null;
+        return buildTaskDisplay(view, {
+          source: 'manual',
+          domainId: this.domainId,
+          taskType: doc.taskType,
+          problemId: doc.problemId,
+          createdAt: formatUtcTime(doc.createdAt),
+        });
+      }));
+      return {
+        items: settled.filter((item): item is TaskDisplay => item !== null),
+        unavailableCount,
+      };
+    }
+
+    async loadScheduledList(): Promise<TaskDisplay[] | null> {
+      const result = await taskQuery(this.config, '/v1/tasks/weekly-report/scheduled/' + encodeURIComponent(this.domainId));
+      const list = scheduledReports(result, this.domainId);
+      if (!list) return null;
+      return list.map(item => buildTaskDisplay(item, {
+        source: 'scheduled',
+        domainId: this.domainId,
+        taskType: 'weekly-report',
+        createdAt: item.createdAt,
+      }));
+    }
+
+    async renderTeacherView(view: TeacherView, extra: Fields = {}) {
+      if (view === 'scheduled') {
+        const scheduled = await this.loadScheduledList();
+        return this.render('scheduled', {
+          scheduled: scheduled ?? [],
+          scheduledUnavailable: scheduled === null,
+          scheduledCounts: summarizeStatusCounts(scheduled ?? []),
+          ...extra,
+        });
+      }
+
+      if (view === 'testdata') {
+        const { items } = await this.loadRecentManualTasks(8);
+        const latestCompletedTestdata = items.find(
+          item => item.taskType === 'testdata' && item.status === 'completed',
+        ) ?? null;
+        return this.render('testdata', {
+          latestCompletedTestdata,
+          problemId: '',
+          constraints: '',
+          fieldErrors: {},
+          ...extra,
+        });
+      }
+
+      if (view === 'reports') {
+        const [scheduled, manual] = await Promise.all([
+          this.loadScheduledList(),
+          this.loadRecentManualTasks(12),
+        ]);
+        const manualReports = manual.items.filter(item => item.taskType === 'weekly-report');
+        const combinedReports = [...(scheduled ?? []), ...manualReports];
+        const latestCompletedReport = combinedReports.find(item => item.status === 'completed') ?? null;
+        return this.render('reports', {
+          scheduled: scheduled ?? [],
+          scheduledUnavailable: scheduled === null,
+          manualReports,
+          combinedReports,
+          reportCounts: summarizeStatusCounts(combinedReports),
+          scheduledCounts: summarizeStatusCounts(scheduled ?? []),
+          manualReportCount: manualReports.length,
+          latestCompletedReport,
+          unavailableCount: manual.unavailableCount,
+          ...extra,
+        });
+      }
+
+      const manual = await this.loadRecentManualTasks(12);
+      return this.render('workbench', {
+        manualTasks: manual.items,
+        taskCounts: summarizeStatusCounts(manual.items),
+        unavailableCount: manual.unavailableCount,
+        ...extra,
+      });
     }
 
     async get() {
       const id = text(this.args.taskId);
       if (id) {
         const task = await this.checkTask(id);
-        return this.render({ task, message: task ? '' : '暂时无法查询任务。' });
+        const fromView = normalizeTeacherView(this.args.from);
+        return this.render('detail', {
+          task,
+          fromView,
+          message: task ? '' : '暂时无法查询任务，请稍后点击手动刷新重试。',
+          messageTone: task ? 'info' : 'warning',
+        });
       }
-      const result = await taskQuery(this.config, '/v1/tasks/weekly-report/scheduled/' + encodeURIComponent(this.domainId));
-      this.render({ showScheduled: true, scheduled: scheduledReports(result, this.domainId) });
+
+      const view = normalizeTeacherView(this.args.view);
+      return this.renderTeacherView(view);
     }
 
-    async checkTask(id: string) {
+    async checkTask(id: string): Promise<TaskDisplay | null> {
       if (!taskIdPattern.test(id)) throw new AccessDeniedError();
       const result = await taskQuery(this.config, '/v1/tasks/' + id);
       const task = taskView(result, id);
       if (task && matchesTaskScope(result, this.domainId, 'scheduled')) {
-        return { ...task, source: 'scheduled' as const };
+        return buildTaskDisplay(task, {
+          source: 'scheduled',
+          domainId: this.domainId,
+          taskType: 'weekly-report',
+        });
       }
-      if (!(await tasks().findOne({
+      const localTask = await tasks().findOne<LocalTask>({
         _id: id, domainId: this.domainId, uid: this.user._id,
         siteKey: this.config.siteKey, apiBase: this.config.apiBase,
-      }))) throw new AccessDeniedError();
+      });
+      if (!localTask) throw new AccessDeniedError();
       if (!result) return null;
       if (!task || !matchesTaskScope(result, this.domainId, 'manual')) throw new AccessDeniedError();
-      return { ...task, source: 'manual' as const };
+      return buildTaskDisplay(task, {
+        source: 'manual',
+        domainId: this.domainId,
+        taskType: localTask.taskType,
+        problemId: localTask.problemId,
+        createdAt: formatUtcTime(localTask.createdAt),
+      });
     }
 
     async post() {
       csrf(this, true);
       const operation = text(this.args.action);
+      const fromView = normalizeTeacherView(this.args.fromView);
+
       if (operation === 'download') {
         const id = text(this.args.taskId);
         const task = await this.checkTask(id);
@@ -175,42 +414,100 @@ export function apply(ctx: Context) {
             }
           }
         }
-        this.render({ task, message: '暂时无法下载任务产物。' });
+        this.render('detail', {
+          task,
+          fromView,
+          message: '暂时无法下载任务产物，请刷新状态后重试。',
+          messageTone: 'warning',
+        });
         return;
       }
 
       const requestId = text(this.args.requestId);
       if (!taskIdPattern.test(requestId)) throw new ValidationError('requestId');
       let payload: Fields = { domainId: this.domainId, requestId };
+      let targetView: TeacherView = fromView;
+
       if (operation === 'testdata') {
-        const problemId = text(this.args.problemId);
-        const constraints = text(this.args.constraints);
-        if (!identifier(problemId)) throw new ValidationError('problemId');
-        if (!constraints || Buffer.byteLength(constraints) > 12000) throw new ValidationError('constraints');
-        payload = { ...payload, problemId, constraints };
-      } else if (operation !== 'weekly-report') throw new ValidationError('action');
+        targetView = 'testdata';
+        const rawProblemId = text(this.args.problemId);
+        const rawConstraints = typeof this.args.constraints === 'string' ? this.args.constraints : '';
+        const validated = validateTestdataInput({ problemId: rawProblemId, constraints: rawConstraints });
+        if (!validated.ok) {
+          this.response.status = 400;
+          await this.renderTeacherView('testdata', {
+            requestId,
+            problemId: rawProblemId,
+            constraints: rawConstraints,
+            fieldErrors: validated.errors,
+            message: '表单校验未通过，请检查题目编号与约束内容后重新提交。',
+            messageTone: 'error',
+          });
+          return;
+        }
+        payload = { ...payload, problemId: validated.problemId, constraints: validated.constraints };
+      } else if (operation !== 'weekly-report') {
+        throw new ValidationError('action');
+      }
+
       // Scope the request ID to its author. A repeated POST retains the same cloud ID.
       payload.requestId = mac(Buffer.from(this.config.identityKey, 'base64'),
         JSON.stringify(['task', this.user._id, operation, requestId]));
       const body = JSON.stringify(payload);
-      if (Buffer.byteLength(body) > 16 * 1024) throw new ValidationError('constraints');
+      if (Buffer.byteLength(body) > 16 * 1024) {
+        this.response.status = 400;
+        await this.renderTeacherView('testdata', {
+          requestId,
+          problemId: text(this.args.problemId),
+          constraints: typeof this.args.constraints === 'string' ? this.args.constraints : '',
+          fieldErrors: { constraints: '提交内容超过 16 KiB 协议上限，请精简约束文本后重试。' },
+          message: '表单校验未通过，请精简约束内容后重新提交。',
+          messageTone: 'error',
+        });
+        return;
+      }
+
       const response = await request(this.config, 'POST', '/v1/tasks/' + operation, body, true)
         .catch(() => null);
       if (!response?.ok) {
         await response?.body?.cancel();
-        this.render({
+        let message = '任务未确认，可保留当前内容重新提交。';
+        let messageTone: 'error' | 'warning' = 'warning';
+        if (response?.status === 402) {
+          message = '租户可用额度不足，暂时无法发起新任务，请联系站点管理员。';
+          messageTone = 'error';
+        } else if (response?.status === 409) {
+          message = '防重复保护：当前请求编号与既有任务冲突，请刷新页面后重新发起。';
+          messageTone = 'warning';
+        }
+        await this.renderTeacherView(targetView, {
           requestId,
-          message: response?.status === 402 ? '任务额度不足。' : '任务未确认，可重新提交。',
-          ...(operation === 'testdata' ? { problemId: payload.problemId, constraints: payload.constraints } : {}),
+          message,
+          messageTone,
+          ...(operation === 'testdata'
+            ? { problemId: payload.problemId, constraints: payload.constraints }
+            : {}),
         });
         return;
       }
+
       const { id } = await response.json();
       if (typeof id !== 'string' || !taskIdPattern.test(id)) throw new Error('Invalid task response');
       await tasks().updateOne({ _id: id }, {
-        $setOnInsert: { domainId: this.domainId, uid: this.user._id, siteKey: this.config.siteKey, apiBase: this.config.apiBase },
+        $setOnInsert: {
+          domainId: this.domainId,
+          uid: this.user._id,
+          siteKey: this.config.siteKey,
+          apiBase: this.config.apiBase,
+          taskType: operation,
+          ...(operation === 'testdata' ? { problemId: String(payload.problemId) } : {}),
+          createdAt: new Date(),
+        },
       }, { upsert: true });
-      this.response.redirect = this.url(teacherRoute, { domainId: this.domainId, query: { taskId: id } });
+      this.response.redirect = this.url(teacherRoute, {
+        domainId: this.domainId,
+        query: { taskId: id, from: targetView },
+      });
     }
   }
 

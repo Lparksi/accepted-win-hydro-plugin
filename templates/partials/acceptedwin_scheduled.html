@@ -1,0 +1,142 @@
+<div class="aw-page-head">
+  <div class="aw-page-head-text">
+    <h1 class="aw-headline-md">当前已启用域定时周报（最近 20 条）</h1>
+    <p class="aw-body-md">
+      仅包含当前域（{{ domainId }}）定时自动生成的周报，本域已授权教师均可查看与受保护下载。手动触发的周报将作为独立个人任务创建，仅发起人可见，不会插入此列表。
+    </p>
+  </div>
+  <div class="aw-row">
+    <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">
+      <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>刷新列表</span>
+    </a>
+    <form method="post" action="{{ postUrl }}" class="aw-inline-form" data-aw-submit-lock>
+      <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+      <input type="hidden" name="requestId" value="{{ requestId }}">
+      <input type="hidden" name="fromView" value="scheduled">
+      <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
+        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>发起手动周报任务</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if scheduledUnavailable %}
+<section class="aw-empty" data-aw-scheduled-state="unavailable">
+  <span class="aw-empty-icon" aria-hidden="true">
+    <svg class="aw-svg aw-svg--xl" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  </span>
+  <h2 class="aw-title-lg">暂时无法查询定时周报</h2>
+  <p class="aw-body-md">云端服务暂未返回本域定时周报列表，请稍后点击刷新重试。</p>
+  <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">刷新列表</a>
+</section>
+{% elif scheduled and scheduled.length %}
+<section class="aw-table-wrap aw-desktop-only" aria-label="本域定时周报列表" data-aw-scheduled-state="list">
+  <table class="aw-table">
+    <thead>
+      <tr>
+        <th scope="col">定时任务编号 / 归属域</th>
+        <th scope="col">排期与权限</th>
+        <th scope="col">生成时间</th>
+        <th scope="col">状态</th>
+        <th scope="col" class="aw-th-right">详情与受保护下载</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for report in scheduled %}
+      <tr data-aw-scheduled-id="{{ report.id }}">
+        <td>
+          <div class="aw-stack-xs">
+            <span class="aw-mono-md">{{ report.shortId }} · {{ domainName }}</span>
+            <span class="aw-body-sm">定时域周报（第 {{ loop.index }} / {{ scheduled.length }} 条 · {{ report.id }}）</span>
+            {% if report.failure %}
+            <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
+            {% endif %}
+          </div>
+        </td>
+        <td>
+          <div class="aw-stack-xs">
+            <span class="aw-body-md" style="color:var(--aw-on-surface);">每周日 00:00（已配置时区）</span>
+            <span class="aw-body-sm">本域授权教师均可查看与下载</span>
+          </div>
+        </td>
+        <td class="aw-mono-sm aw-tabular" style="color:var(--aw-on-surface-variant);">{{ report.createdAt }}</td>
+        <td>
+          {% if report.status == 'completed' %}
+          <span class="aw-badge aw-badge--success">已完成</span>
+          {% elif report.status == 'pending' %}
+          <span class="aw-badge aw-badge--warning">排队中</span>
+          {% elif report.status == 'running' %}
+          <span class="aw-badge aw-badge--running">处理中</span>
+          {% else %}
+          <span class="aw-badge aw-badge--error">失败</span>
+          {% endif %}
+        </td>
+        <td class="aw-td-right">
+          <div class="aw-row" style="justify-content:flex-end;">
+            <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
+            {% if report.status == 'completed' %}
+            <form method="post" action="{{ postUrl }}" class="aw-inline-form">
+              <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+              <input type="hidden" name="taskId" value="{{ report.id }}">
+              <input type="hidden" name="fromView" value="scheduled">
+              <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">受保护下载 PNG</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="aw-stack-sm aw-mobile-only" aria-label="本域定时周报列表（移动端）" data-aw-scheduled-state="list-mobile">
+  {% for report in scheduled %}
+  <article class="aw-card aw-card--compact" data-aw-scheduled-id="{{ report.id }}">
+    <div class="aw-row-between">
+      <span class="aw-mono-sm">{{ report.shortId }}</span>
+      {% if report.status == 'completed' %}
+      <span class="aw-badge aw-badge--success">已完成</span>
+      {% elif report.status == 'pending' %}
+      <span class="aw-badge aw-badge--warning">排队中</span>
+      {% elif report.status == 'running' %}
+      <span class="aw-badge aw-badge--running">处理中</span>
+      {% else %}
+      <span class="aw-badge aw-badge--error">失败</span>
+      {% endif %}
+    </div>
+    <span class="aw-title-md">{{ domainName }} · 定时周报（第 {{ loop.index }} 条）</span>
+    <span class="aw-body-sm aw-tabular">每周日 00:00（已配置时区）· {{ report.createdAt }}</span>
+    <span class="aw-body-sm">本域已授权教师均可查看与受保护下载</span>
+    {% if report.failure %}
+    <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
+    {% endif %}
+    {% if report.status == 'completed' %}
+    <div class="aw-mobile-actions">
+      <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
+      <form method="post" action="{{ postUrl }}" class="aw-inline-form">
+        <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+        <input type="hidden" name="taskId" value="{{ report.id }}">
+        <input type="hidden" name="fromView" value="scheduled">
+        <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">受保护下载</button>
+      </form>
+    </div>
+    {% else %}
+    <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm aw-btn--full">查看任务详情</a>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="aw-empty" data-aw-scheduled-state="empty">
+  <span class="aw-empty-icon" aria-hidden="true">
+    <svg class="aw-svg aw-svg--xl" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+  </span>
+  <h2 class="aw-title-lg">当前启用域暂无定时周报记录</h2>
+  <p class="aw-body-md" style="max-width:480px;">
+    系统将在已启用状态下于每周日 00:00（已配置时区）自动生成周报；本域授权教师均可在此查看与下载。如需立即导出，可点击「发起手动周报任务」（仅发起人可见）。
+  </p>
+</section>
+{% endif %}

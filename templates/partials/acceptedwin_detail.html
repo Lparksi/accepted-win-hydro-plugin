@@ -1,0 +1,123 @@
+<div class="aw-row-between">
+  <div class="aw-row" style="gap:16px;">
+    <a href="{{ navUrls.workbench }}" class="aw-link">
+      <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span>返回教师工作台</span>
+    </a>
+    <a href="{{ navUrls.scheduled }}" class="aw-link aw-link--muted">返回定时周报</a>
+    <a href="{{ navUrls.reports }}" class="aw-link aw-link--muted">返回班级学情</a>
+  </div>
+</div>
+
+{% if task %}
+<section class="aw-card" aria-label="任务详情" data-aw-task-status="{{ task.status }}" data-aw-task-source="{{ task.source }}">
+  <div class="aw-row-start-between">
+    <div class="aw-stack-xs" style="min-width:0;flex:1 1 280px;">
+      <div class="aw-row">
+        <span class="aw-mono-md">{{ task.id }}</span>
+        <span class="aw-tag{% if task.source == 'scheduled' %} aw-tag--primary{% endif %}" data-aw-scope-badge>{{ task.scopeLabel }}</span>
+      </div>
+      <h1 class="aw-headline-md">{{ task.title }}</h1>
+      <span class="aw-body-sm aw-tabular">
+        所属域：{{ task.domainId }}{% if task.createdAt %} · 创建时间：{{ task.createdAt }}{% endif %} · 上次刷新：{{ refreshedAt }}
+      </span>
+    </div>
+
+    <div class="aw-row">
+      <a href="?taskId={{ task.id }}&amp;from={{ fromView }}" class="aw-btn aw-btn--secondary aw-btn--sm">
+        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>手动刷新状态</span>
+      </a>
+      {% if task.status == 'completed' %}
+      <span class="aw-badge aw-badge--lg aw-badge--success">已完成</span>
+      {% elif task.status == 'pending' %}
+      <span class="aw-badge aw-badge--lg aw-badge--warning">排队中</span>
+      {% elif task.status == 'running' %}
+      <span class="aw-badge aw-badge--lg aw-badge--running">处理中</span>
+      {% else %}
+      <span class="aw-badge aw-badge--lg aw-badge--error">执行失败</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if task.status == 'pending' %}
+  <div class="aw-subpanel aw-row" style="gap:14px;padding:16px;" data-aw-detail-state="pending">
+    <svg class="aw-svg aw-svg--lg" style="color:var(--aw-warning);" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <div class="aw-stack-xs">
+      <span class="aw-title-md">当前状态：排队中</span>
+      <span class="aw-body-md">任务已提交至执行队列，请点击右上角「手动刷新状态」获取最新进展。</span>
+    </div>
+  </div>
+  {% elif task.status == 'running' %}
+  <div class="aw-subpanel aw-row" style="gap:14px;padding:16px;" data-aw-detail-state="running">
+    <svg class="aw-svg aw-svg--lg" style="color:var(--aw-primary);" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    <div class="aw-stack-xs">
+      <span class="aw-title-md">当前状态：正在处理中</span>
+      <span class="aw-body-md">服务端正在生成并校验产物，不会自动轮询，请点击「手动刷新状态」更新结果。</span>
+    </div>
+  </div>
+  {% elif task.status == 'failed' %}
+  <div class="aw-banner aw-banner--error" style="align-items:flex-start;padding:16px;" data-aw-detail-state="failed">
+    <div class="aw-banner-lead">
+      <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div class="aw-stack-xs">
+        <span class="aw-title-md" style="color:inherit;">任务执行失败（安全提示）</span>
+        <span class="aw-body-md" style="color:inherit;">{{ task.failure }}</span>
+        <span class="aw-body-sm" style="color:inherit;opacity:0.9;">为保障系统安全，内部沙箱及服务端日志不对外展示。</span>
+      </div>
+    </div>
+    {% if task.retryView == 'testdata' %}
+    <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回重新发起</a>
+    {% elif task.retryView == 'reports' %}
+    <a href="{{ navUrls.reports }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回周报页面</a>
+    {% else %}
+    <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回工作台</a>
+    {% endif %}
+  </div>
+  {% elif task.status == 'completed' %}
+  <div class="aw-subpanel aw-row-between" style="padding:16px;" data-aw-detail-state="completed" data-aw-artifact="{{ task.artifactKind }}">
+    <div class="aw-row" style="gap:14px;min-width:0;flex:1 1 260px;">
+      {% if task.artifactKind == 'zip' %}
+      <span class="aw-icon-box aw-icon-box--primary" aria-hidden="true">
+        <svg class="aw-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      {% elif task.artifactKind == 'png' %}
+      <span class="aw-icon-box aw-icon-box--secondary" aria-hidden="true">
+        <svg class="aw-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </span>
+      {% else %}
+      <span class="aw-icon-box aw-icon-box--neutral" aria-hidden="true">
+        <svg class="aw-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </span>
+      {% endif %}
+      <div class="aw-stack-xs">
+        <span class="aw-mono-md">{{ task.artifactTitle }}</span>
+        <span class="aw-body-sm">{{ task.artifactHint }}</span>
+      </div>
+    </div>
+
+    <form method="post" action="{{ postUrl }}" class="aw-inline-form">
+      <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+      <input type="hidden" name="taskId" value="{{ task.id }}">
+      <input type="hidden" name="fromView" value="{{ fromView }}">
+      <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary">
+        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>{{ task.downloadLabel }}</span>
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<section class="aw-empty">
+  <span class="aw-empty-icon" aria-hidden="true">
+    <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  </span>
+  <h1 class="aw-title-lg">暂时无法获取任务状态</h1>
+  <p class="aw-body-md">云端服务暂未响应或任务状态暂不可读，请稍后重试或返回工作台。</p>
+  <div class="aw-row">
+    <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--primary">返回教师工作台</a>
+    <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">查看定时周报</a>
+  </div>
+</section>
+{% endif %}
