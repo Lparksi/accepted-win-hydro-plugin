@@ -1,11 +1,11 @@
 <div class="aw-page-head">
   <div class="aw-page-head-text">
-    <h1 class="aw-headline-md">班级学情周报</h1>
-    <p class="aw-body-md">按当前已授权域（班级）聚合查看周报记录，手动补生成个人周报并下载适合转发家长的 PNG 长图。</p>
+    <h1 class="aw-headline-md">学情周报</h1>
+    <p class="aw-body-md">按当前授权域聚合查看周报记录，手动补生成个人周报并下载适合转发家长的 PNG 长图。</p>
   </div>
 
   <div class="aw-row">
-    <span class="aw-domain-chip">已授权班级域：{{ domainName }}{% if domainName != domainId %}（{{ domainId }}）{% endif %}</span>
+    <span class="aw-domain-chip">已授权域：{{ domainName }}{% if domainName != domainId %}（{{ domainId }}）{% endif %}</span>
     <form method="post" action="{{ postUrl }}" class="aw-inline-form" data-aw-submit-lock>
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="requestId" value="{{ requestId }}">
@@ -49,7 +49,7 @@
 </div>
 
 <div class="aw-grid-12">
-  <section class="aw-col-7 aw-stack-md" aria-label="班级学情周报记录">
+  <section class="aw-col-7 aw-stack-md" aria-label="学情周报记录">
     {% for item in combinedReports %}
     <article
       class="aw-card{% if latestCompletedReport and item.id == latestCompletedReport.id %} aw-card--highlight{% endif %}"
@@ -115,16 +115,16 @@
     </div>
   </section>
 
-  <aside class="aw-col-5 aw-card aw-card--tinted" aria-label="班级聚合周报概览">
+  <aside class="aw-col-5 aw-card aw-card--tinted" aria-label="当前域周报概览">
     <div class="aw-row-between">
-      <span class="aw-title-md">班级聚合周报（当前域）</span>
+      <span class="aw-title-md">当前域周报汇总</span>
       <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary aw-btn--sm">定时列表</a>
     </div>
 
     <div class="aw-card" style="border-radius:var(--aw-radius-md);">
       <div class="aw-row-start-between" style="padding-bottom:14px;border-bottom:1px solid var(--aw-outline-variant);">
         <div class="aw-stack-xs">
-          <span class="aw-label-sm" style="color:var(--aw-primary);">班级汇总 · 脱敏评测聚合</span>
+          <span class="aw-label-sm" style="color:var(--aw-primary);">域内汇总 · 脱敏评测聚合</span>
           <h3 class="aw-title-lg">{{ domainName }}</h3>
           <span class="aw-mono-sm aw-body-sm">域 ID：{{ domainId }} · 定时周报由服务端排期</span>
         </div>
@@ -174,7 +174,7 @@
 
       <div class="aw-subpanel aw-stack-xs">
         <span class="aw-label-sm" style="color:var(--aw-on-surface);">手动周报可见性说明</span>
-        <p class="aw-body-sm">手动生成的班级周报仅归属发起教师（{{ teacherName }}）本人查询与下载；系统定时生成的周报则对本域所有授权教师开放。</p>
+        <p class="aw-body-sm">手动生成的学情周报仅归属发起教师（{{ teacherName }}）本人查询与下载；系统定时生成的周报则对本域所有授权教师开放。</p>
       </div>
     </div>
   </aside>

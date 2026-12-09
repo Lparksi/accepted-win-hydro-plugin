@@ -188,8 +188,8 @@ export function buildTaskDisplay(
       shortId,
       filterBucket,
       title: isScheduled
-        ? `域 ${meta.domainId} — 定时班级学情周报`
-        : `域 ${meta.domainId} — 手动班级学情周报`,
+        ? `域 ${meta.domainId} — 定时学情周报`
+        : `域 ${meta.domainId} — 手动学情周报`,
       subtitle: isScheduled
         ? '定时域周报 PNG · 本域已授权教师均可查看与下载'
         : '手动周报 PNG · 仅发起人可见',
@@ -198,7 +198,7 @@ export function buildTaskDisplay(
         : '手动任务 · 仅归属发起人可见',
       scopeShort: isScheduled ? '定时排期（域教师可见）' : '手动任务（仅发起人可见）',
       artifactKind: 'png',
-      artifactTitle: isScheduled ? '定时班级学情周报长图（PNG）' : '手动班级学情周报长图（PNG）',
+      artifactTitle: isScheduled ? '定时学情周报长图（PNG）' : '手动学情周报长图（PNG）',
       artifactHint: '班级聚合学情周报长图 · 受保护签名下载链接，适合转发家长',
       downloadLabel: '下载周报 PNG',
       retryView: 'reports',
