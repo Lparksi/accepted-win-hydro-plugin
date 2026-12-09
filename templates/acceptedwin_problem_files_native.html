@@ -1,0 +1,23 @@
+{% extends "problem_files.html" %}
+{% block content %}
+{{ super() }}
+{% if awProblemTestdata %}
+<div class="row" data-aw-problem-placement>
+  <div class="medium-9 columns">
+    {% include "partials/acceptedwin_problem_testdata_panel.html" %}
+  </div>
+</div>
+<script>
+(() => {
+  const fallback=document.currentScript?.previousElementSibling;
+  if (!fallback?.hasAttribute('data-aw-problem-placement')) return;
+  const panel=fallback.querySelector('[data-aw-problem-testdata]');
+  const native=fallback.previousElementSibling;
+  const tests=native?.querySelector(':scope > [data-type="testdata"]')
+    || native?.querySelector('button[name="create_testdata"]')?.closest('.columns');
+  const section=tests?.querySelector(':scope > .section');
+  if (panel && section) { section.after(panel); fallback.remove(); }
+})();
+</script>
+{% endif %}
+{% endblock %}

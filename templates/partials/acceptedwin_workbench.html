@@ -1,7 +1,7 @@
 <div class="section__header aw-page-head">
   <div class="aw-page-head-text">
     <h1 class="section__title aw-headline-md">教师工作台（{{ domainName }}）</h1>
-    <p class="aw-body-md">发起单题 20 组测试数据生成或手动学情周报 PNG，查看任务当前状态并进入详情刷新结果。</p>
+    <p class="aw-body-md">查看最近的造数任务，或准备一份家长周报。</p>
   </div>
   <a href="{{ navUrls.workbench }}" class="rounded button aw-btn aw-btn--secondary">
     <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -26,13 +26,13 @@
           <svg class="aw-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </span>
         <div class="aw-stack-xs">
-          <h2 class="aw-title-md">生成单题测试数据 ZIP</h2>
-          <p class="help-text aw-body-sm">为当前域内单道题目填写约束条件，固定生成 20 组输入输出对与 config.yaml。</p>
+          <h2 class="aw-title-md">生成测试数据</h2>
+          <p class="help-text aw-body-sm">打开题目，在编辑或文件页就能生成 20 组测试数据。</p>
         </div>
       </div>
-      <a href="{{ navUrls.testdata }}" class="primary rounded button aw-btn aw-btn--primary aw-btn--full">
+      <a href="{{ navUrls.problems or navUrls.testdata }}" class="primary rounded button aw-btn aw-btn--primary aw-btn--full">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <span>前往测试数据表单</span>
+        <span>前往题库</span>
       </a>
     </article>
 
@@ -42,15 +42,15 @@
           <svg class="aw-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         </span>
         <div class="aw-stack-xs">
-          <h2 class="aw-title-md">手动生成学情周报 PNG</h2>
-          <p class="help-text aw-body-sm">为当前授权域手动触发一次域内汇总周报渲染，生成个人任务（仅发起人可见）。</p>
+          <h2 class="aw-title-md">生成学情周报</h2>
+          <p class="help-text aw-body-sm">把本域一周的练习整理成家长周报，仅你自己可见。</p>
         </div>
       </div>
       <form method="post" action="{{ postUrl }}" data-aw-submit-lock>
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="requestId" value="{{ requestId }}">
         <input type="hidden" name="fromView" value="workbench">
-        <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+        <p class="aw-cost">约 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分，失败不扣费。</p>
       <button type="submit" name="action" value="weekly-report" class="rounded button aw-btn aw-btn--secondary aw-btn--full" data-aw-loading-text="正在创建周报任务…">
           <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           <span>发起手动周报任务</span>
@@ -138,7 +138,7 @@
           {% endif %}
         </div>
         {% if item.status == 'failed' %}
-        <div class="aw-safe-error">安全提示：{{ item.failure }}</div>
+        <div class="aw-safe-error">{{ item.failure }}</div>
         {% else %}
         <span class="help-text aw-body-sm">{{ item.subtitle }}</span>
         {% endif %}
@@ -163,9 +163,9 @@
         <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
       </span>
       <h2 class="aw-title-md">{% if unavailableCount %}暂时无法显示近期手动任务{% else %}您在本域暂无近期手动教研任务{% endif %}</h2>
-      <p class="aw-body-md">可前往测试数据表单发起单题 20 组造数，或直接发起当前授权域的手动学情周报（仅发起人可见）。定时周报请前往「定时周报」标签查看。</p>
+      <p class="aw-body-md">可以先为一道题生成测试数据，或准备本周的学情周报。</p>
       <div class="aw-row">
-        <a href="{{ navUrls.testdata }}" class="primary rounded button aw-btn aw-btn--primary">前往测试数据表单</a>
+        <a href="{{ navUrls.problems or navUrls.testdata }}" class="primary rounded button aw-btn aw-btn--primary">前往题库</a>
         <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary">查看本域定时周报</a>
       </div>
     </div>

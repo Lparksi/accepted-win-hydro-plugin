@@ -1,3 +1,18 @@
 acceptedwin_settings: 教研服务设置
 acceptedwin_teacher: 教师工作台
 acceptedwin_billing: 站点积分
+acceptedwin_problem_title: "生成测试数据"
+acceptedwin_problem_intro: "填写数据范围与特殊要求，自动生成 20 组数据并完成对拍。"
+acceptedwin_problem_current: "当前题目："
+acceptedwin_problem_state: "任务状态："
+acceptedwin_problem_download: "下载 ZIP"
+acceptedwin_problem_manual: "本站暂不支持直接导入。可以下载 ZIP，再到本题测试数据页上传。"
+acceptedwin_problem_refresh: "刷新状态"
+acceptedwin_problem_bounds: "数据范围与特殊要求"
+acceptedwin_problem_placeholder: "例如：n 的范围、边界值、特殊输入和输出格式。"
+acceptedwin_problem_credit_estimate: "题面已带入，可以按需要修改。每题约 11–16 积分，失败不扣费。"
+acceptedwin_problem_generate: "生成 20 组测试数据"
+acceptedwin_problem_create_checkbox: "创建题目后直接生成 20 组测试数据"
+acceptedwin_problem_create_note: "保存题目后打开预填表单，由你确认何时生成。"
+acceptedwin_problem_tools: "题目工具"
+acceptedwin_problem_back: "返回本题文件管理"

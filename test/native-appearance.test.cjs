@@ -13,7 +13,11 @@ test('record help uses native Hydro components and no separate theme',()=>{
   assert.match(template,/class="section__header"/);
   assert.match(template,/class="section__title"[^>]*>调试提示</);
   assert.match(template,/class="section__body typo"/);
-  assert.match(template,/练习辅助 · 不提供完整代码/);
+  assert.match(template,/卡住时先看排查方向，需要时再看一个小反例，帮你自己找出问题。/);
+  assert.match(template,/发送本次代码与题目信息获取提示/);
+  assert.match(template,/查看排查方向/);
+  assert.match(template,/再看一个小反例/);
+  assert.match(template,/每次约 3–4 积分，失败不扣费/);
   assert.match(template,/class="primary rounded button"/);
   assert.match(style,/#e5e7eb/);
   assert.doesNotMatch(template+style+result,/ACCEPTED\.WIN|@font-face|box-shadow:\s*(?!none\b)[^;]+|background[^;]*gradient/i);
@@ -25,6 +29,7 @@ test('management and domain task pages sit in native sidebars; core actions and 
   const teacher=file('templates/acceptedwin_teacher.html');
   const zh=file('locales/zh.yaml');
   assert.match(admin,/extends "manage_base.html"/);
+  assert.match(admin,/比赛提交自动停用调试提示/);
   assert.match(billing,/extends "manage_base.html"/);
   assert.match(teacher,/extends "domain_base.html"/);
   assert.doesNotMatch(zh,/accepted\.win|额度/i);

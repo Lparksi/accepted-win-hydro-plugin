@@ -1,0 +1,21 @@
+{% extends "problem_edit.html" %}
+{% block content %}
+{{ super() }}
+{% if awProblemTestdata %}
+<div class="row" data-aw-problem-placement>
+  <div class="medium-9 columns">
+    {% include "partials/acceptedwin_problem_testdata_panel.html" %}
+  </div>
+</div>
+<script>
+(() => {
+  const fallback=document.currentScript?.previousElementSibling;
+  if (!fallback?.hasAttribute('data-aw-problem-placement')) return;
+  const panel=fallback.querySelector('[data-aw-problem-testdata]');
+  const original=fallback.previousElementSibling;
+  const edit=original?.querySelector(':scope > .medium-9.columns');
+  if (panel && edit?.querySelector('form textarea[name="content"]')) { edit.append(panel); fallback.remove(); }
+})();
+</script>
+{% endif %}
+{% endblock %}

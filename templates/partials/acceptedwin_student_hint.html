@@ -2,7 +2,7 @@
 <section class="aw-student-hint__result">
   <div class="aw-student-hint__result-head">
     <h3>{{ title }}</h3>
-    <span class="help-text">已结算 {{ hint.creditsCharged | escape }} 积分</span>
+    <span class="help-text">本次 {{ hint.creditsCharged | escape }} 积分</span>
   </div>
   {% set categories = {boundary:'边界条件',logic:'逻辑与流程',complexity:'运行效率',memory:'内存使用',runtime:'运行错误',compile:'编译问题',other:'排查方向'} %}
   <p><strong>{{ categories[hint.category] | default('排查方向') }}：</strong>{{ hint.summary | escape }}</p>
@@ -20,7 +20,7 @@
 <form method="post" action="{{ hints.action | escape }}" class="aw-student-hint__form">
   <input type="hidden" name="acceptedWinCsrf" value="{{ hints.csrf | escape }}">
   <input type="hidden" name="level" value="{{ level }}">
-  <label><input type="checkbox" name="consent" value="1" required> 同意仅为本次提示发送这次提交的代码片段及必要的题面和编译提示。</label>
+  <label><input type="checkbox" name="consent" value="1" required> 发送本次代码与题目信息获取提示</label>
   <button type="submit" class="primary rounded button">{{ label }}</button>
 </form>
 {% endmacro %}
@@ -30,18 +30,17 @@
     <h2 class="section__title" id="aw-hint-heading">调试提示</h2>
   </div>
   <div class="section__body typo">
-    <p class="help-text">练习辅助 · 不提供完整代码</p>
-    <p>先找方向，再试一个小例子。每步参考 3–4 积分；先预扣，成功后按实际用量结算，失败自动全额退还。</p>
-    <p class="help-text">仅在你主动请求时发送必要片段，不附带学生身份；云端不保存源码、题面或编译报错。请勿在代码里填写账号、联系方式或密钥。</p>
+    <p>卡住时先看排查方向，需要时再看一个小反例，帮你自己找出问题。</p>
+    <p class="help-text">每次约 3–4 积分，失败不扣费</p>
     {% if awStudentHint.first %}
       {{ awHintResult(awStudentHint.first, '第 1 步：诊断方向') }}
       {% if awStudentHint.second %}
         {{ awHintResult(awStudentHint.second, '第 2 步：小反例与思路') }}
       {% else %}
-        {{ awHintAction(awStudentHint, 2, '还卡住？获取第 2 步反例与思路') }}
+        {{ awHintAction(awStudentHint, 2, '再看一个小反例') }}
       {% endif %}
     {% else %}
-      {{ awHintAction(awStudentHint, 1, '获取第 1 步诊断方向') }}
+      {{ awHintAction(awStudentHint, 1, '查看排查方向') }}
     {% endif %}
   </div>
 </section>

@@ -50,7 +50,7 @@ test('任务视图按任务类型输出单产物与权限归属文案', () => {
   });
   assert.equal(zipTask.artifactKind, 'zip');
   assert.equal(zipTask.retryView, 'testdata');
-  assert.match(zipTask.scopeLabel, /仅归属发起人可见/);
+  assert.match(zipTask.scopeLabel, /仅发起人可见/);
   assert.match(zipTask.title, /P1042/);
 
   const manualReport = buildTaskDisplay(completed, {
@@ -58,13 +58,13 @@ test('任务视图按任务类型输出单产物与权限归属文案', () => {
   });
   assert.equal(manualReport.artifactKind, 'png');
   assert.equal(manualReport.retryView, 'reports');
-  assert.match(manualReport.scopeLabel, /仅归属发起人可见/);
+  assert.match(manualReport.scopeLabel, /仅发起人可见/);
 
   const scheduledReport = buildTaskDisplay(completed, {
     source: 'scheduled', domainId: 'system', taskType: 'weekly-report', createdAt: '2026-12-06 00:00 UTC',
   });
   assert.equal(scheduledReport.artifactKind, 'png');
-  assert.match(scheduledReport.scopeLabel, /该域已授权教师均可见/);
+  assert.match(scheduledReport.scopeLabel, /本域有权限的教师可见/);
 
   const pendingTask = taskView({ id, status: 'pending' }, id);
   assert.equal(pendingTask.statusLabel, '排队中');

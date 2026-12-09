@@ -39,5 +39,5 @@ test('教师导航标识当前页面，定时周报不把查不到当成零份',
   assert.match(report, /scheduledUnavailable %}暂时无法查询定时周报/);
   const scheduled = template('partials/acceptedwin_scheduled.html');
   assert.match(scheduled, /data-aw-scheduled-state="unavailable"/);
-  assert.match(scheduled, /服务端启用定时周报后/);
+  assert.match(scheduled, /本域有权限的教师可以在这里下载定时周报/);
 });

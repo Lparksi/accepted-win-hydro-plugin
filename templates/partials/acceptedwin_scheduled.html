@@ -51,7 +51,7 @@
             <span class="aw-mono-md">{{ report.shortId }} · {{ domainName }}</span>
             <span class="help-text aw-body-sm">定时域周报（第 {{ loop.index }} / {{ scheduled.length }} 条 · {{ report.id }}）</span>
             {% if report.failure %}
-            <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
+            <div class="aw-safe-error">{{ report.failure }}</div>
             {% endif %}
           </div>
         </td>
@@ -111,7 +111,7 @@
     <span class="help-text aw-body-sm aw-tabular">定时排期 · 以服务端时区为准· {{ report.createdAt }}</span>
     <span class="help-text aw-body-sm">本域已授权教师均可查看与受保护下载</span>
     {% if report.failure %}
-    <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
+    <div class="aw-safe-error">{{ report.failure }}</div>
     {% endif %}
     {% if report.status == 'completed' %}
     <div class="aw-mobile-actions">
@@ -136,7 +136,7 @@
   </span>
   <h2 class="aw-title-lg">当前启用域暂无定时周报记录</h2>
   <p class="aw-body-md" style="max-width:480px;">
-    服务端启用定时周报后，会按服务器设定的时区自动生成；完成后，本域授权教师可以在此下载。如需立即导出，可点击「发起手动周报任务」（仅发起人可见）。
+    本域有权限的教师可以在这里下载定时周报。不想等的话，也可以手动生成一份，仅自己可见。
   </p>
 </section>
 {% endif %}

@@ -167,11 +167,11 @@ export function buildTaskDisplay(
       filterBucket,
       title: problemId ? `题目 ${problemId} — 20 组测试数据生成` : '单题 20 组测试数据生成',
       subtitle: '单题测试数据 · 20 组标准输入输出 + config.yaml',
-      scopeLabel: '手动任务 · 仅归属发起人可见',
+      scopeLabel: '手动任务 · 仅发起人可见',
       scopeShort: '手动任务（仅发起人可见）',
       artifactKind: 'zip',
       artifactTitle: problemId ? `题目 ${problemId} 测试数据压缩包（ZIP）` : '单题测试数据压缩包（ZIP）',
-      artifactHint: '20 组输入输出对 + config.yaml · 用于 HydroOJ 题目页手动导入',
+      artifactHint: '含 20 组输入输出和配置文件，可导入题目。',
       downloadLabel: '下载测试数据 ZIP',
       retryView: 'testdata',
     };
@@ -194,12 +194,12 @@ export function buildTaskDisplay(
         ? '定时域周报 PNG · 本域已授权教师均可查看与下载'
         : '手动周报 PNG · 仅发起人可见',
       scopeLabel: isScheduled
-        ? '定时域周报 · 该域已授权教师均可见'
-        : '手动任务 · 仅归属发起人可见',
+        ? '定时周报 · 本域有权限的教师可见'
+        : '手动任务 · 仅发起人可见',
       scopeShort: isScheduled ? '定时排期（域教师可见）' : '手动任务（仅发起人可见）',
       artifactKind: 'png',
       artifactTitle: isScheduled ? '定时学情周报长图（PNG）' : '手动学情周报长图（PNG）',
-      artifactHint: '班级聚合学情周报长图 · 受保护签名下载链接，适合转发家长',
+      artifactHint: '可分享给家长的学情周报长图。',
       downloadLabel: '下载周报 PNG',
       retryView: 'reports',
     };
@@ -215,12 +215,12 @@ export function buildTaskDisplay(
     filterBucket,
     title: `手动教研任务 ${shortId}`,
     subtitle: '手动任务 · 仅发起人可见',
-    scopeLabel: '手动任务 · 仅归属发起人可见',
+    scopeLabel: '手动任务 · 仅发起人可见',
     scopeShort: '手动任务（仅发起人可见）',
     artifactKind: 'generic',
-    artifactTitle: '教研任务产物文件',
-    artifactHint: '已完成生成的单任务产物 · 通过受保护签名链接下载',
-    downloadLabel: '下载任务产物',
+    artifactTitle: '任务文件',
+    artifactHint: '文件已生成，可以下载。',
+    downloadLabel: '下载文件',
     retryView: 'workbench',
   };
 }
@@ -312,10 +312,28 @@ export function validateTestdataInput(input: { problemId: string; constraints: s
   };
 }
 
+export async function readTaskJson(response:Response):Promise<unknown> {
+  const body=response.body;
+  if(!body)return null;
+  const max=256*1024, chunks:Uint8Array[]=[];
+  const reader=body.getReader();
+  let size=0;
+  try {
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>max)return null;
+      chunks.push(value);
+    }
+    return JSON.parse(Buffer.concat(chunks,size).toString('utf8'));
+  } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+
 export async function taskQuery(config: Connection, path: string): Promise<unknown> {
   try {
     const response = await request(config, 'GET', path, '', true);
-    if (response.ok) return await response.json();
+    if (response.ok) return await readTaskJson(response);
     await response.body?.cancel();
   } catch {
     // A transport failure or an invalid reply is unavailable to the teacher.

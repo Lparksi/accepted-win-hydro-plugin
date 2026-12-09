@@ -1,7 +1,7 @@
 <div class="section__header aw-page-head">
   <div class="aw-page-head-text">
     <h1 class="section__title aw-headline-md">学情周报</h1>
-    <p class="aw-body-md">按当前授权域聚合查看周报记录，手动补生成个人周报并下载适合转发家长的 PNG 长图。</p>
+    <p class="aw-body-md">查看本域的周报，也可以生成一份分享给家长的长图。</p>
   </div>
 
   <div class="aw-row">
@@ -10,10 +10,10 @@
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="requestId" value="{{ requestId }}">
       <input type="hidden" name="fromView" value="reports">
-      <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+      <p class="aw-cost">约 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分，失败不扣费。</p>
       <button type="submit" name="action" value="weekly-report" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>手动生成本周报告</span>
+        <span>生成本周周报</span>
       </button>
     </form>
   </div>
@@ -22,7 +22,7 @@
 <div class="aw-banner aw-banner--info" role="note">
   <div class="aw-banner-lead">
     <svg class="aw-svg" style="color:var(--aw-primary);" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-    <span class="help-text aw-body-sm" style="color:var(--aw-on-surface);">可见性边界：定时排期周报对本域授权教师可见；手动发起的周报仅归属发起人（{{ teacherName }}）可见，不会混入本域定时周报列表。</span>
+    <span class="help-text aw-body-sm" style="color:var(--aw-on-surface);">手动周报只有发起人能看，定时周报可由本域有权限的教师查看。</span>
   </div>
   <a href="{{ navUrls.scheduled }}" class="aw-link">仅看本域定时周报 →</a>
 </div>
@@ -85,7 +85,7 @@
 
       {% if item.status == 'failed' %}
       <div class="aw-safe-error aw-row-between">
-        <span>安全提示：{{ item.failure }}</span>
+        <span>{{ item.failure }}</span>
         <a href="?taskId={{ item.id }}&amp;from=reports" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
       </div>
       {% elif item.status == 'completed' %}
@@ -103,7 +103,7 @@
       </div>
       {% else %}
       <div class="aw-divider aw-row-between">
-        <span class="help-text aw-body-sm">正在后台生成，进入详情页将自动刷新状态</span>
+        <span class="help-text aw-body-sm">打开详情可查看进度。</span>
         <a href="?taskId={{ item.id }}&amp;from=reports" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
       </div>
       {% endif %}
@@ -124,7 +124,7 @@
     <div class="section aw-card" style="border-radius:var(--aw-radius-md);">
       <div class="aw-row-start-between" style="padding-bottom:14px;border-bottom:1px solid var(--aw-outline-variant);">
         <div class="aw-stack-xs">
-          <span class="aw-label-sm" style="color:var(--aw-primary);">域内汇总 · 脱敏评测聚合</span>
+          <span class="aw-label-sm" style="color:var(--aw-primary);">本域练习汇总</span>
           <h3 class="aw-title-lg">{{ domainName }}</h3>
           <span class="aw-mono-sm aw-body-sm">域 ID：{{ domainId }} · 定时周报由服务端排期</span>
         </div>
@@ -151,7 +151,7 @@
       {% if latestCompletedReport %}
       <div class="aw-subpanel aw-stack-sm">
         <div class="aw-row-between">
-          <span class="aw-label-sm" style="color:var(--aw-primary);">最新已完成周报 PNG</span>
+          <span class="aw-label-sm" style="color:var(--aw-primary);">最新周报</span>
           <span class="aw-mono-sm aw-body-sm">{{ latestCompletedReport.shortId }}</span>
         </div>
         <span class="help-text aw-body-sm">{{ latestCompletedReport.scopeLabel }}</span>
@@ -161,21 +161,17 @@
             <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
             <input type="hidden" name="taskId" value="{{ latestCompletedReport.id }}">
             <input type="hidden" name="fromView" value="reports">
-            <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">下载家长端 PNG</button>
+            <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">下载周报图片</button>
           </form>
         </div>
       </div>
       {% else %}
       <div class="aw-subpanel aw-stack-xs">
         <span class="aw-label-sm" style="color:var(--aw-on-surface);">尚无已完成的可下载周报</span>
-        <p class="help-text aw-body-sm">当前周报任务完成后，将在此处及任务详情页提供受保护的家长端 PNG 长图下载入口。</p>
+        <p class="help-text aw-body-sm">周报完成后，可在这里下载。</p>
       </div>
       {% endif %}
 
-      <div class="aw-subpanel aw-stack-xs">
-        <span class="aw-label-sm" style="color:var(--aw-on-surface);">手动周报可见性说明</span>
-        <p class="help-text aw-body-sm">手动生成的学情周报仅归属发起教师（{{ teacherName }}）本人查询与下载；系统定时生成的周报则对本域所有授权教师开放。</p>
-      </div>
     </div>
   </aside>
 </div>
@@ -186,16 +182,16 @@
   </span>
   <h2 class="aw-title-lg">{% if scheduledUnavailable %}暂时无法查询定时周报{% else %}当前授权域暂无历史周报{% endif %}</h2>
   <p class="aw-body-md" style="max-width:460px;">
-    {% if scheduledUnavailable %}目前没有个人手动周报，定时记录请稍后刷新。{% else %}当前域尚无定时周报，您也没有个人手动周报。{% endif %}可以手动生成本周学情周报 PNG（仅发起人可见）。
+    {% if scheduledUnavailable %}还没有手动周报，定时周报稍后再查。{% else %}本域还没有生成周报。{% endif %}你可以先生成本周周报。
   </p>
   <form method="post" action="{{ postUrl }}" data-aw-submit-lock>
     <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
     <input type="hidden" name="requestId" value="{{ requestId }}">
     <input type="hidden" name="fromView" value="reports">
-    <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+    <p class="aw-cost">约 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分，失败不扣费。</p>
       <button type="submit" name="action" value="weekly-report" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
       <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-      <span>立即手动生成首份周报</span>
+      <span>生成首份周报</span>
     </button>
   </form>
 </section>

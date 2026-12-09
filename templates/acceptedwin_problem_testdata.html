@@ -1,0 +1,17 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<div class="row">
+  <div class="medium-9 columns">
+    {% if awProblemMessage %}
+    <section class="section">
+      <div class="section__header"><h1 class="section__title">{{ _('acceptedwin_problem_title') }}</h1></div>
+      <div class="section__body typo"><p role="alert">{{ awProblemMessage | escape }}</p></div>
+    </section>
+    {% endif %}
+    {% include "partials/acceptedwin_problem_testdata_panel.html" %}
+    {% if awProblemTestdata %}
+    <a class="rounded button" href="{{ awProblemTestdata.filesUrl | escape }}">{{ _('acceptedwin_problem_back') }}</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

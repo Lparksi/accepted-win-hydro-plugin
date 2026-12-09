@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <section class="section aw-card aw-quota-strip"><div><strong>当前积分概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 积分{% else %}余额暂不可用{% endif %}</p></div><a class="rounded button aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点积分 / 充值</a></section>
+    <section class="section aw-card aw-quota-strip"><div><strong>站点积分</strong><p>{% if balance is defined %}剩余 {{ balance }} 积分{% else %}暂时无法查看余额{% endif %}</p></div><a class="rounded button aw-btn aw-btn--secondary" href="{{ billingUrl }}">查看账单与充值</a></section>
 
     {% if errorMessage %}
     <div class="aw-banner aw-banner--error" role="alert" data-aw-banner="error">
@@ -158,7 +158,7 @@
       </section>
       <section class="section aw-col-12 aw-card" aria-labelledby="aw-hint-settings">
         <h2 id="aw-hint-settings" class="aw-title-md">调试提示</h2>
-        <p class="aw-body-md">默认关闭，须由管理员在指定域逐项开启。比赛、测验和预测提交不可用。</p>
+        <p class="aw-body-md">默认关闭。开启后，指定域的学生就能在练习中使用。比赛提交自动停用调试提示，测验和预测提交也不可用。</p>
         <div class="aw-field">
           <label><input type="checkbox" name="hintsEnabled" value="1"{% if hints.enabled %} checked{% endif %}> 启用调试提示</label>
         </div>
@@ -171,7 +171,7 @@
           <label class="aw-label" for="aw-hint-daily-limit">每名学生每日提示上限（北京时间，1–50）</label>
           <input class="textbox aw-input" id="aw-hint-daily-limit" name="hintDailyLimit" type="number" min="1" max="50" value="{{ hints.dailyLimit | default(5) }}">
         </div>
-        <p class="help-text aw-body-sm">仅在主动点击并同意后发送当前提交的必要代码片段、题面和编译提示，不附带学生身份；云端不保存源码、题面或编译错误。本地只缓存安全提示内容，重看不会重复扣积分。</p>
+        <p class="help-text aw-body-sm">调试会用到这次提交的代码片段、题目信息和编译提示。生成的提示留在学校的 HydroOJ，重看不扣积分。</p>
       </section>
 
       <div class="section aw-card aw-card--compact aw-settings-actions aw-row-between">

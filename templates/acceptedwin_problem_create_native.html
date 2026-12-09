@@ -1,0 +1,32 @@
+{% extends "problem_edit.html" %}
+{% block content %}
+{{ super() }}
+{% if awProblemCreateCsrf %}
+<template data-aw-problem-create-option>
+  <div class="row"><div class="columns">
+    <p><label class="checkbox">
+      <input class="checkbox" type="checkbox" name="acceptedWinGenerateAfterCreate" value="1">
+      {{ _('acceptedwin_problem_create_checkbox') }}
+    </label></p>
+    <input type="hidden" name="acceptedWinCsrf" value="{{ awProblemCreateCsrf | escape }}">
+    <p class="help-text">{{ _('acceptedwin_problem_create_note') }}</p>
+  </div></div>
+</template>
+<script>
+(() => {
+  const marker=document.currentScript?.previousElementSibling;
+  if (!(marker instanceof HTMLTemplateElement)) return;
+  const native=marker.previousElementSibling;
+  if (!native?.classList.contains('row')) return;
+  const forms=[...native.querySelectorAll('form')].filter(form=>form.method==='post'
+    && form.querySelector('input[name="title"]') && form.querySelector('input[name="pid"]')
+    && form.querySelector('textarea[name="content"]'));
+  if (forms.length!==1) return;
+  const form=forms[0], submit=form.querySelector('button[type="submit"]:not([name])');
+  const footer=submit?.closest('.row');
+  if (!footer || footer.parentElement!==form || form.elements.namedItem('acceptedWinGenerateAfterCreate')) return;
+  form.insertBefore(marker.content.cloneNode(true),footer);
+})();
+</script>
+{% endif %}
+{% endblock %}

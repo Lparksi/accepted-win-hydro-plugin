@@ -70,7 +70,7 @@ test('contest records never expose the card and even a forged POST is denied bef
   assert.ok(app.routes.has('acceptedwin_student_hint'));
   const page=app.setup();
   page.response={template:'record_detail.html',body:{rdoc:app.record}};
-  await app.hooks.get('handler/after/record_detail#get')(page);
+  await app.hooks.get('handler/after/RecordDetail#get')(page);
   assert.equal(page.response.template,'record_detail.html');
   await withFetch(app,()=>page.post());
   assert.equal(page.response.status,403);
@@ -103,7 +103,7 @@ test('only an opted-in owner or domain teacher with CSRF can request, with cache
     assert.equal(two.body.requestKey,one.body.recordKey+':2');
     assert.doesNotMatch(JSON.stringify(one.body),/"uid"|"recordId"|"secretKey"/);
     const view=env.setup();view.response={template:'record_detail.html',body:{rdoc:env.record}};
-    await env.hooks.get('handler/after/record_detail#get')(view);
+    await env.hooks.get('handler/after/RecordDetail#get')(view);
     assert.equal(view.response.template,'acceptedwin_record_detail.html');
     assert.equal(view.response.body.awStudentHint.first.creditsCharged,4);
     assert.doesNotMatch(JSON.stringify(view.response.body.awStudentHint),/int x|model_name|completion_tokens|secretKey/i);
@@ -190,7 +190,7 @@ test('markup is escaped, level two is earned through level one, and core record 
   assert.match(revealed,/name="level" value="2"/);
   assert.match(revealed,/&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(revealed,/<img\b/);
-  assert.match(revealed,/已结算 4 积分/);
+  assert.match(revealed,/本次 4 积分/);
 });
 
 test('credit quotes remain model blind even with unexpected private details in the transport',async()=>{
@@ -203,7 +203,7 @@ test('credit quotes remain model blind even with unexpected private details in t
   }));
   assert.equal(page.kind,'available');
   assert.deepEqual(page.account.creditRanges.studentHint,{min:3,max:4});
-  assert.equal(page.account.ledger[0].label,'按实际用量退差');
+  assert.equal(page.account.ledger[0].label,'结算退回');
   assert.doesNotMatch(JSON.stringify(page),/private-fixture|model_name|completion_tokens/);
 });
 
@@ -249,7 +249,7 @@ test('verified npm Hydro distributions retain the integration hook and render th
     });
     assert.match(html,/Upstream status/);
     assert.match(html,/code remains visible/);
-    assert.match(html,/获取第 1 步诊断方向/);
+    assert.match(html,/查看排查方向/);
   }
 });
 

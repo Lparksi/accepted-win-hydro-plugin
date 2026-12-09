@@ -1,0 +1,26 @@
+{% extends "problem_detail.html" %}
+{% block content %}
+{{ super() }}
+{% if awProblemTestdataLink %}
+<div class="row" data-aw-problem-placement>
+  <div class="medium-9 columns">
+    <section class="section side" aria-label="{{ _('acceptedwin_problem_tools') }}">
+      <div class="section__body">
+        <a class="rounded button" href="{{ awProblemTestdataLink | escape }}">{{ _('acceptedwin_problem_title') }}</a>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(() => {
+  const fallback=document.currentScript?.previousElementSibling;
+  if (!fallback?.hasAttribute('data-aw-problem-placement')) return;
+  const panel=fallback.querySelector('section');
+  let native=fallback.previousElementSibling;
+  while (native && !native.classList.contains('row')) native=native.previousElementSibling;
+  const sidebar=native?.querySelector(':scope > .medium-3.columns > [data-sticky="large"]');
+  if (sidebar && panel) { sidebar.append(panel); fallback.remove(); }
+})();
+</script>
+{% endif %}
+{% endblock %}

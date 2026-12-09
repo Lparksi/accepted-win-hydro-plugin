@@ -59,7 +59,7 @@ test('Billing route requires site-admin and CSRF; UI never accepts card data', (
   assert.match(billing, /checkPriv\(PRIV\.PRIV_EDIT_SYSTEM\)/);
   assert.match(billing, /async post\(\)\s*\{\s*csrf\(this, true\)/);
   assert.match(template, /name="acceptedWinCsrf"/);
-  assert.match(template, /不会收取真实费用/);
+  assert.match(template, /这是测试账单，不会收费/);
   assert.doesNotMatch(template, /name="(?:card|cvc|pan)/);
 });
 

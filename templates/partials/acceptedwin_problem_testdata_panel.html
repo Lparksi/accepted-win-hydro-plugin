@@ -1,0 +1,41 @@
+{% if awProblemTestdata %}
+<section class="section aw-problem-testdata" aria-label="{{ _('acceptedwin_problem_title') }}" id="acceptedwin-testdata" data-aw-problem-testdata>
+  <div class="section__header"><h2 class="section__title">{{ _('acceptedwin_problem_title') }}</h2></div>
+  <div class="section__body typo">
+    <p>{{ _('acceptedwin_problem_intro') }}</p>
+    {% if awProblemTestdata.message %}
+    <p role="{% if awProblemTestdata.messageTone == 'error' %}alert{% else %}status{% endif %}">{{ awProblemTestdata.message | escape }}</p>
+    {% endif %}
+    {% if awProblemTestdata.title %}
+    <p><strong>{{ _('acceptedwin_problem_current') }}</strong>{{ awProblemTestdata.title | escape }} <code>{{ awProblemTestdata.pid | escape }}</code></p>
+    {% endif %}
+    {% if awProblemTestdata.task %}
+    <p>{{ _('acceptedwin_problem_state') }}<strong>{{ awProblemTestdata.task.statusLabel | escape }}</strong></p>
+    {% if awProblemTestdata.task.status == 'completed' %}
+    <form method="post" action="{{ awProblemTestdata.postUrl | escape }}">
+      <input type="hidden" name="acceptedWinCsrf" value="{{ awProblemTestdata.csrf | escape }}">
+      <input type="hidden" name="taskId" value="{{ awProblemTestdata.task.id | escape }}">
+      <button type="submit" class="rounded button" name="action" value="download">{{ _('acceptedwin_problem_download') }}</button>
+    </form>
+    <p class="help-text">{{ _('acceptedwin_problem_manual') }}</p>
+    {% elif awProblemTestdata.task.status == 'failed' %}
+    <p role="status">{{ awProblemTestdata.task.failure | escape }}</p>
+    {% else %}
+    <a class="rounded button" href="{{ awProblemTestdata.refreshUrl | escape }}">{{ _('acceptedwin_problem_refresh') }}</a>
+    {% endif %}
+    {% endif %}
+    {% if not awProblemTestdata.task or awProblemTestdata.task.status == 'failed' %}
+    <form method="post" action="{{ awProblemTestdata.postUrl | escape }}">
+      <input type="hidden" name="acceptedWinCsrf" value="{{ awProblemTestdata.csrf | escape }}">
+      <input type="hidden" name="formProof" value="{{ awProblemTestdata.formProof | escape }}">
+      <input type="hidden" name="requestId" value="{{ awProblemTestdata.requestId | escape }}">
+      <p><label>{{ _('acceptedwin_problem_bounds') }}
+        <textarea class="textbox" rows="6" name="constraints" required maxlength="12000" placeholder="{{ _('acceptedwin_problem_placeholder') }}">{{ awProblemTestdata.constraints | escape }}</textarea>
+      </label></p>
+      <p class="help-text">{{ _('acceptedwin_problem_credit_estimate') }}</p>
+      <button type="submit" class="primary rounded button" name="action" value="generate">{{ _('acceptedwin_problem_generate') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

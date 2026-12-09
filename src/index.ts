@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { registerNativeProblemTestdata, type NativeProblemEvent } from './problem-testdata-hooks';
+import { registerProblemTestdata, signedProblemArchive, type BoundProblemTask, type ProblemTestdataPage } from './problem-testdata-routes';
 import { defaultHints, readHintSettings, registerStudentHints, type HintPorts, type HintSettings } from './student-hint';
-import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
+import { type Connection, identifier, mac, request, sendReport } from './client';
 import { checkoutCards, checkoutInput, getBillingPage, startTestCheckout, type BillingPage } from './billing';
 import {
   buildTaskDisplay,
@@ -31,6 +33,7 @@ interface LocalTask {
   apiBase: string;
   taskType?: TaskKind;
   problemId?: string;
+  problemDocId?: number;
   createdAt?: Date;
 }
 interface RecordSnapshot {
@@ -49,10 +52,13 @@ interface RecordSnapshot {
 }
 interface Page {
   args: Fields;
+  request?:{body?:unknown;json?:boolean};
+  pdoc?:unknown;
+  tdoc?:unknown;
   session: { acceptedWinCsrf?: string };
   user: { _id: number; uname?: string; hasPriv?(priv: number): boolean; hasPerm?(perm: bigint): boolean };
   domain: { _id: string; name?: string };
-  response: { body: Fields; template: string; redirect: string; status?: number };
+  response: { body: Fields; template: string; redirect: string; status?: number; addHeader?(name:string,value:string):void };
   checkPriv(priv: number): void;
   checkPerm(perm: bigint): void;
   url(route: string, params?: Fields): string;
@@ -61,7 +67,7 @@ type PageClass = new (...args: never[]) => Page;
 interface Context {
   Route(name: string, path: string, handler: PageClass): void;
   injectUI(...args: unknown[]): void;
-  on(name: 'handler/after/record_detail#get', callback: (page: Page) => Promise<void>): void;
+  on(name: 'handler/after/RecordDetail#get' | NativeProblemEvent, callback: (page: Page) => Promise<void>): void;
   on(name: 'record/judge', callback: (record: RecordSnapshot, updated: boolean, problem?: { tag?: string[] }) => void): void;
 }
 interface CursorLike<T> {
@@ -78,7 +84,7 @@ export function apply(ctx: Context) {
   const { Handler, PRIV, PERM, STATUS, ValidationError, AccessDeniedError, db, StorageModel, RecordModel, ProblemModel, Types } = hydro as {
     Handler: PageClass;
     PRIV: Record<'PRIV_EDIT_SYSTEM' | 'PRIV_USER_PROFILE' | 'PRIV_READ_RECORD_CODE', number>;
-    PERM: Record<'PERM_EDIT_DOMAIN' | 'PERM_VIEW_RECORD' | 'PERM_READ_RECORD_CODE', bigint>;
+    PERM: Record<'PERM_EDIT_DOMAIN' | 'PERM_EDIT_PROBLEM' | 'PERM_CREATE_PROBLEM' | 'PERM_VIEW_RECORD' | 'PERM_READ_RECORD_CODE', bigint>;
     STATUS: Record<string, number>;
     ValidationError: new (field: string) => Error;
     AccessDeniedError: new () => Error;
@@ -92,7 +98,8 @@ export function apply(ctx: Context) {
     } } };
     Types: {ObjectId:[(value:string)=>unknown]};
     RecordModel:{get(domain:string,rid:unknown):ReturnType<HintPorts['record']>};
-    ProblemModel:{get:HintPorts['problem'];canViewBy:HintPorts['canViewProblem']};
+    ProblemModel:{get(domain:string,pid:string|number):Promise<{docId?:number;domainId?:string;reference?:unknown;title?:unknown;content?:unknown}|null>;
+      getStatements?(problem:object,followRedirect?:boolean):Promise<unknown>;canViewBy:HintPorts['canViewProblem']};
     StorageModel: { getMeta(path: string): Promise<{ size: number } | null> };
   };
   const configStore = () => db.db.collection('acceptedwin.config');
@@ -102,7 +109,8 @@ export function apply(ctx: Context) {
   const teacherRoute = 'acceptedwin_teacher';
   const billingRoute = 'acceptedwin_billing';
 
-  function csrf(page: Page, check = false) {
+  function csrf(page: Pick<ProblemTestdataPage,'session'|'args'>, check = false) {
+    if(!page.session)throw new AccessDeniedError();
     if (check && (!page.session.acceptedWinCsrf || page.args.acceptedWinCsrf !== page.session.acceptedWinCsrf)) {
       throw new AccessDeniedError();
     }
@@ -286,6 +294,12 @@ export function apply(ctx: Context) {
     }
   }
 
+  async function canUseBoundTask(page:Page, doc:LocalTask) {
+    if(doc.problemDocId===undefined)return true;
+    if(!page.user.hasPerm?.(PERM.PERM_EDIT_PROBLEM))return false;
+    const problem=await ProblemModel.get(doc.domainId,doc.problemDocId);
+    return Boolean(problem&&problem.domainId===doc.domainId&&!problem.reference&&ProblemModel.canViewBy(problem,page.user));
+  }
   class Teacher extends Handler {
     config!: Config;
     domainId!: string;
@@ -324,6 +338,7 @@ export function apply(ctx: Context) {
         navUrls: {
           workbench: this.pageUrl(),
           testdata: this.pageUrl({ view: 'testdata' }),
+          problems: this.url('problem_main', {domainId: this.domainId}),
           reports: this.pageUrl({ view: 'reports' }),
           scheduled: this.pageUrl({ view: 'scheduled' }),
         },
@@ -350,6 +365,7 @@ export function apply(ctx: Context) {
       if (!docs.length) return { items: [], unavailableCount: 0 };
       let unavailableCount = 0;
       const settled = await Promise.all(docs.map(async (doc) => {
+        if(!await canUseBoundTask(this,doc).catch(()=>false))return null;
         const result = await taskQuery(this.config, '/v1/tasks/' + doc._id);
         if (!result) {
           unavailableCount += 1;
@@ -462,7 +478,7 @@ export function apply(ctx: Context) {
         _id: id, domainId: this.domainId, uid: this.user._id,
         siteKey: this.config.siteKey, apiBase: this.config.apiBase,
       });
-      if (!localTask) throw new AccessDeniedError();
+      if (!localTask || !await canUseBoundTask(this,localTask).catch(()=>false)) throw new AccessDeniedError();
       if (!result) return null;
       if (!task || !matchesTaskScope(result, this.domainId, 'manual')) throw new AccessDeniedError();
       return buildTaskDisplay(task, {
@@ -484,16 +500,11 @@ export function apply(ctx: Context) {
         const task = await this.checkTask(id);
         if (task?.status === 'completed') {
           const result = await taskQuery(this.config, '/v1/tasks/' + id + '/download');
-          if (result && typeof result === 'object') {
-            if (!matchesTaskScope(result, this.domainId, task.source)) throw new AccessDeniedError();
-            if ('url' in result && typeof result.url === 'string') {
-              try {
-                this.response.redirect = secureUrl(result.url).href;
-                return;
-              } catch {
-                // The download link did not meet the configured transport policy.
-              }
-            }
+          const archive=signedProblemArchive(result,this.config,this.domainId,id,Date.now(),task.source);
+          if(archive){
+            this.response.addHeader?.('Cache-Control','private, no-store');
+            this.response.addHeader?.('Referrer-Policy','no-referrer');
+            this.response.redirect=archive.href;return;
           }
         }
         this.render('detail', {
@@ -600,12 +611,44 @@ export function apply(ctx: Context) {
   ctx.Route(teacherRoute, '/acceptedwin', Teacher);
   ctx.injectUI('DomainManage', teacherRoute, { family: 'Properties', icon: 'info' }, PERM.PERM_EDIT_DOMAIN);
 
+  const boundTestdata=registerProblemTestdata({
+    Handler,
+    editDomainPerm:PERM.PERM_EDIT_DOMAIN,
+    editProblemPerm:PERM.PERM_EDIT_PROBLEM,
+    config:loadConfig,
+    csrf,
+    async getProblem(domain,pid,page) {
+      const problem=await ProblemModel.get(domain,pid);
+      if(!problem || problem.domainId!==domain || problem.reference
+        || ProblemModel.canViewBy?.(problem,page.user)!==true)return null;
+      if(!ProblemModel.getStatements)return problem;
+      try {return {...problem,statements:await ProblemModel.getStatements(problem,false)};}
+      catch {return problem;}
+    },
+    findTask:scope=>tasks().findOne<BoundProblemTask>(scope),
+    async saveTask(task) {
+      const {_id,domainId,uid,siteKey,apiBase,problemDocId,taskType,problemId,createdAt}=task;
+      await tasks().updateOne({_id,domainId,uid,siteKey,apiBase,problemDocId,taskType},
+        {$setOnInsert:{problemId,createdAt}},{upsert:true});
+    },
+    route:(name,path,handler)=>ctx.Route(name,path,handler as PageClass),
+  });
+  registerNativeProblemTestdata<Page>({
+    createPerm:PERM.PERM_CREATE_PROBLEM,active:boundTestdata.active,panel:boundTestdata.panel,csrf,
+    async resolveCreatedPid(page,pid) {
+      const problem=await ProblemModel.get(page.domain._id,pid);
+      return problem?.domainId===page.domain._id&&!problem.reference&&Number.isSafeInteger(problem.docId)
+        &&ProblemModel.canViewBy(problem,page.user) ? problem.docId! : null;
+    },
+    on:(name,callback)=>ctx.on(name,callback),
+  });
+
   registerStudentHints({Handler,profile:PRIV.PRIV_USER_PROFILE,teacherPerm:PERM.PERM_EDIT_DOMAIN,viewPerm:PERM.PERM_VIEW_RECORD,
     readCodePerm:PERM.PERM_READ_RECORD_CODE,readCodePriv:PRIV.PRIV_READ_RECORD_CODE,
     statuses:STATUS,record:(domain,rid)=>RecordModel.get(domain,Types.ObjectId[0](rid)),
     problem:(domain,pid)=>ProblemModel.get(domain,pid),canViewProblem:(problem,user)=>ProblemModel.canViewBy(problem,user),
     collection:(name)=>db.db.collection(name),config:loadConfig,csrf:(page)=>csrf(page),
-    route:(name,path,handler)=>ctx.Route(name,path,handler), onRecord:(hook)=>ctx.on('handler/after/record_detail#get',hook),
+    route:(name,path,handler)=>ctx.Route(name,path,handler), onRecord:(hook)=>ctx.on('handler/after/RecordDetail#get',hook),
   });
 
   const verdicts = new Map([

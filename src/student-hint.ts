@@ -183,6 +183,7 @@ export function registerStudentHints(ports:HintPorts) {
       page.response.body.awStudentHint={first,second,csrf:ports.csrf(page),
         action:page.url(route,{rid})};
       page.response.addHeader?.('Cache-Control','private, no-store');
+      page.response.body.page_name??='record_detail';
       page.response.template='acceptedwin_record_detail.html';
     } catch { /* A disabled or unavailable add-on cannot break core record detail. */ }
   });
@@ -196,14 +197,14 @@ export function registerStudentHints(ports:HintPorts) {
 
     async post() {
       this.response.addHeader?.('Cache-Control','private, no-store');
-      const denied=()=>this.fail(403,'此提交不能使用调试助手。');
+      const denied=()=>this.fail(403,'当前提交暂不支持调试提示');
       try { this.checkPriv(ports.profile); } catch { return denied(); }
       if (!this.session.acceptedWinCsrf || this.args.acceptedWinCsrf!==this.session.acceptedWinCsrf || this.args.consent!=='1') return denied();
       const domain=domainFor(this), rid=this.args.rid, rawLevel=this.args.level;
       if (!domain || typeof rid!=='string' || !recordIdPattern.test(rid)) return denied();
-      if (rawLevel!=='1' && rawLevel!=='2') return this.fail(400,'无法识别提示阶段。',rid);
+      if (rawLevel!=='1' && rawLevel!=='2') return this.fail(400,'请返回提交记录，重新选择要看的提示。',rid);
       const level:Level=rawLevel==='1'?1:2;
-      const fail=()=>this.fail(503,'暂时无法生成提示，请稍后再试。',rid);
+      const fail=()=>this.fail(503,'暂时无法生成，请稍后再试',rid);
       const back=()=>{ this.response.redirect=this.url('record_detail',{rid}); };
       try {
         const cfg=await ports.config();
@@ -220,10 +221,10 @@ export function registerStudentHints(ports:HintPorts) {
         const recordKey=key(cfg,domain,rid), requestKey=recordKey+':'+level;
         if(await previous(recordKey,level))return back();
         const first=level===2?await previous(recordKey,1):undefined;
-        if(level===2&&!first)return this.fail(409,'请先获取第 1 步诊断方向。',rid);
+        if(level===2&&!first)return this.fail(409,'先看看排查方向，再试小反例。',rid);
         const verdict=verdictMap.get(r.status)!;
         const input=payloadFor(r,p,verdict);
-        if(!input)return this.fail(400,'这次提交不适合发送调试片段；请检查代码或题面是否含链接、账号或其他敏感信息。',rid);
+        if(!input)return this.fail(400,'这次提交无法获取提示。请检查代码或题目中是否有链接、账号等个人信息。',rid);
         const day=dayFormat.format(new Date());
         const student=mac(Buffer.from(cfg.identityKey,'base64'),JSON.stringify(['hint-student-v1',cfg.siteKey,domain,r.uid]));
         const usageKey=JSON.stringify([domain,student,day]);
@@ -238,11 +239,11 @@ export function registerStudentHints(ports:HintPorts) {
           const row=await cache.findOne<Cache>({_id:requestKey});
           if(row?.state==='complete')return back();
           if(row?.state!=='pending'||!row.lease||!row.startedAt||startedAt.getTime()-row.startedAt.getTime()<120_000) {
-            return this.fail(409,'提示正在生成；请返回提交记录稍后刷新。',rid);
+            return this.fail(409,'提示正在生成，稍后回到提交记录查看。',rid);
           }
           const reclaimed=await cache.updateOne({_id:requestKey,state:'pending',lease:row.lease},
             {$set:{lease,startedAt,usageKey}});
-          if(!reclaimed.matchedCount)return this.fail(409,'提示正在生成；请稍后刷新。',rid);
+          if(!reclaimed.matchedCount)return this.fail(409,'提示正在生成，稍后回到提交记录查看。',rid);
           if(row.usageKey)await limits.updateOne({_id:row.usageKey},{$pull:{slots:row.lease}});
         }
 
@@ -253,7 +254,7 @@ export function registerStudentHints(ports:HintPorts) {
           // The selector is rechecked atomically by MongoDB during concurrent updates.
           attempted=true;
           const reservation=await limits.updateOne({_id:usageKey,$expr:{$lt:[{$size:'$slots'},cfg.hints.dailyLimit]}},{$addToSet:{slots:lease}});
-          if(reservation.modifiedCount!==1)return this.fail(429,'已达到该学员今日的提示次数上限（北京时间）。',rid);
+          if(reservation.modifiedCount!==1)return this.fail(429,'今天的提示次数已用完，明天可以继续使用（北京时间）。',rid);
           const latest=await ports.config(), activeRecord=await ports.record(domain,rid);
           if(!scopeActive(latest,domain)||latest.siteKey!==cfg.siteKey||latest.apiBase!==cfg.apiBase||latest.secretKey!==cfg.secretKey
             ||latest.identityKey!==cfg.identityKey||!activeRecord||!authorized(this,activeRecord)
@@ -261,13 +262,13 @@ export function registerStudentHints(ports:HintPorts) {
             ||activeRecord.uid!==r.uid||activeRecord.pid!==r.pid||activeRecord.files?.code!==r.files?.code) return denied();
           const body=JSON.stringify({domainId:domain,requestKey,recordKey,contest:false,level,...input,
             ...(first?{previousCategory:first.category,previousSummary:first.summary}:{})});
-          if(Buffer.byteLength(body)>24*1024)return this.fail(400,'这次提交的调试片段过长。',rid);
+          if(Buffer.byteLength(body)>24*1024)return this.fail(400,'这次提交的代码片段太长，无法获取提示。',rid);
           const response=await request(cfg,'POST',path,body,true,hintRequestTimeoutMs).catch(()=>null);
           if(!response)return fail();
           if(!response.ok) {
             await response.body?.cancel().catch(()=>{});
-            if(response.status===402)return this.fail(402,'站点积分不足，请联系管理员。',rid);
-            if(response.status===409)return this.fail(409,'当前提示暂不可用，请返回提交记录刷新状态。',rid);
+            if(response.status===402)return this.fail(402,'积分不足，请联系管理员充值',rid);
+            if(response.status===409)return this.fail(409,'提示暂未准备好，请稍后回到提交记录查看。',rid);
             if(response.status===403)return denied();
             return fail();
           }

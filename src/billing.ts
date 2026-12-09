@@ -133,8 +133,8 @@ function accountFrom(data: Shape) {
       amount:amount(o.amount_minor,o.currency), date:date(o.created_at), paid:o.credited_at!==null,
       status:o.credited_at!==null?'已支付':(o.expires_at<=Date.now()?'已到期':'等待付款确认'), receipt: o.credited_at===null?undefined:receiptUrl(o.receipt_url) })),
     ledger:ledger.map(row=>({date:date(row.created_at), delta:row.delta, reference:row.reference_id,
-      label:row.kind==='refund'&&row.reason==='reservation_release'?'按实际用量退差':
-        (({debit:'积分扣费 / 预扣',refund:'失败退还',topup:'充值到账'} as Record<string,string>)[row.kind]??'积分变动')}))};
+      label:row.kind==='refund'&&row.reason==='reservation_release'?'结算退回':
+        (({debit:'任务预留',refund:'失败退回',topup:'充值到账'} as Record<string,string>)[row.kind]??'积分变动')}))};
 }
 export type BillingPage = {kind:'available';account:ReturnType<typeof accountFrom>} | {kind:'disabled'|'unavailable'};
 export async function getBillingPage(config: Connection, send=request, cursor?: unknown): Promise<BillingPage> {

@@ -5,8 +5,8 @@
       <span>返回教师工作台</span>
     </a>
     {% if fromView == 'scheduled' %}<a href="{{ navUrls.scheduled }}" class="aw-link aw-link--muted">返回定时周报</a>{% endif %}
-    {% if fromView == 'reports' %}<a href="{{ navUrls.reports }}" class="aw-link aw-link--muted">返回训练学情</a>{% endif %}
-    {% if fromView == 'testdata' %}<a href="{{ navUrls.testdata }}" class="aw-link aw-link--muted">返回造数表单</a>{% endif %}
+    {% if fromView == 'reports' %}<a href="{{ navUrls.reports }}" class="aw-link aw-link--muted">返回学情周报</a>{% endif %}
+    {% if fromView == 'testdata' %}<a href="{{ navUrls.testdata }}" class="aw-link aw-link--muted">返回测试数据</a>{% endif %}
   </nav>
 </div>
 
@@ -27,7 +27,7 @@
     <div class="aw-row">
       <a href="?taskId={{ task.id }}&amp;from={{ fromView }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        <span>手动刷新状态</span>
+        <span>刷新状态</span>
       </a>
       {% if task.status == 'completed' %}
       <span class="aw-badge aw-badge--lg aw-badge--success">已完成</span>
@@ -36,7 +36,7 @@
       {% elif task.status == 'running' %}
       <span class="aw-badge aw-badge--lg aw-badge--running">处理中</span>
       {% else %}
-      <span class="aw-badge aw-badge--lg aw-badge--error">执行失败</span>
+      <span class="aw-badge aw-badge--lg aw-badge--error">生成失败</span>
       {% endif %}
     </div>
   </div>
@@ -45,16 +45,16 @@
   <div class="aw-subpanel aw-row" style="gap:14px;padding:16px;" data-aw-detail-state="pending">
     <svg class="aw-svg aw-svg--lg" style="color:var(--aw-warning);" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
     <div class="aw-stack-xs">
-      <span class="aw-title-md">当前状态：排队中</span>
-      <span class="aw-body-md">任务已提交至执行队列，请点击右上角「手动刷新状态」获取最新进展。</span>
+      <span class="aw-title-md">正在排队</span>
+      <span class="aw-body-md">任务已提交，页面会自动更新进度。</span>
     </div>
   </div>
   {% elif task.status == 'running' %}
   <div class="aw-subpanel aw-row" style="gap:14px;padding:16px;" data-aw-detail-state="running">
     <svg class="aw-svg aw-svg--lg" style="color:var(--aw-primary);" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
     <div class="aw-stack-xs">
-      <span class="aw-title-md">当前状态：正在处理中</span>
-      <span class="aw-body-md">服务端正在生成并校验产物，不会自动轮询，请点击「手动刷新状态」更新结果。</span>
+      <span class="aw-title-md">正在生成</span>
+      <span class="aw-body-md">任务完成后，就能在这里下载。</span>
     </div>
   </div>
   {% elif task.status == 'failed' %}
@@ -62,13 +62,13 @@
     <div class="aw-banner-lead">
       <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       <div class="aw-stack-xs">
-        <span class="aw-title-md" style="color:inherit;">任务执行失败</span>
+        <span class="aw-title-md" style="color:inherit;">生成失败</span>
         <span class="aw-body-md" style="color:inherit;">{{ task.failure }}</span>
-        <span class="help-text aw-body-sm" style="color:inherit;opacity:0.9;">为保障系统安全，内部沙箱及服务端日志不对外展示。</span>
+        <span class="help-text aw-body-sm" style="color:inherit;opacity:0.9;">失败不扣积分。</span>
       </div>
     </div>
     {% if task.retryView == 'testdata' %}
-    <a href="{{ navUrls.testdata }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回造数表单</a>
+    <a href="{{ navUrls.testdata }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回测试数据</a>
     {% elif task.retryView == 'reports' %}
     <a href="{{ navUrls.reports }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回周报页面</a>
     {% else %}
@@ -114,8 +114,8 @@
   <span class="aw-empty-icon" aria-hidden="true">
     <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
   </span>
-  <h1 class="aw-title-lg">暂时无法获取任务状态</h1>
-  <p class="aw-body-md">无法读取此任务的状态。请稍后重试，或返回工作台重新打开任务。</p>
+  <h1 class="aw-title-lg">暂时无法查看任务</h1>
+  <p class="aw-body-md">稍后再试，或返回工作台重新打开。</p>
   <div class="aw-row">
     <a href="{{ navUrls.workbench }}" class="primary rounded button aw-btn aw-btn--primary">返回教师工作台</a>
     <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary">查看定时周报</a>

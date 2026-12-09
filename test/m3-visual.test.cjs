@@ -108,10 +108,10 @@ test(
     const page = await browser.newPage();
     await page.clock.install();
     await page.goto('http://127.0.0.1:' + server.address().port + '/detail');
-    await page.getByRole('link', { name: '手动刷新状态' }).focus();
+    await page.getByRole('link', { name: '刷新状态' }).focus();
     await page.clock.runFor(6100);
     await page.locator('[data-aw-detail-state="failed"]').waitFor();
-    assert.match(await page.evaluate(() => document.activeElement.textContent), /手动刷新状态/);
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /刷新状态/);
     await page.clock.runFor(18010);
     assert.equal(gets, 1);
   },
