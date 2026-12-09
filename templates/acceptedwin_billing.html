@@ -1,5 +1,12 @@
 {% extends "layout/basic.html" %}
 {% block content %}
+{% macro delta(row) -%}
+<span class="aw-badge {% if row.delta > 0 %}aw-badge--success{% else %}aw-badge--warning{% endif %}" aria-label="额度变动 {% if row.delta > 0 %}+{% endif %}{{ row.delta }}">{% if row.delta > 0 %}+{% endif %}{{ row.delta }}</span>
+{%- endmacro %}
+{% macro receipt(order) -%}
+{% if order.receipt %}<a class="aw-btn aw-btn--subtle aw-billing-receipt" href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% else %}—{% endif %}
+{%- endmacro %}
+
 {% include "partials/acceptedwin_styles.html" %}
 <div class="aw-root" data-aw-page="billing">
   <header class="aw-shell-header">
@@ -47,11 +54,55 @@
         </form>{% endif %}
       </article>{% endfor %}</div>
     </section>
-    <section class="aw-card"><h2>额度流水</h2>
-      {% if account.ledger.length %}<div class="aw-table-wrap"><table class="aw-table"><thead><tr><th>时间</th><th>项目</th><th>额度变动</th><th>关联编号</th></tr></thead><tbody>{% for row in account.ledger %}<tr><td>{{ row.date }}</td><td>{{ row.label }}</td><td><span class="aw-badge {% if row.delta > 0 %}aw-badge--success{% else %}aw-badge--warning{% endif %}">{% if row.delta > 0 %}+{% endif %}{{ row.delta }}</span></td><td>{{ row.reference }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="aw-empty-note">暂无流水。任务扣费、退款及充值都会记录在这里。</p>{% endif %}
+    <section class="aw-card aw-billing-history" aria-labelledby="aw-ledger-title">
+      <h2 id="aw-ledger-title">额度流水</h2>
+      {% if account.ledger.length %}
+      <div class="aw-table-wrap aw-billing-table" role="region" aria-labelledby="aw-ledger-title" tabindex="0">
+        <table class="aw-table">
+          <thead><tr><th scope="col">时间</th><th scope="col">项目</th><th scope="col">额度变动</th><th scope="col">关联编号</th></tr></thead>
+          <tbody>{% for row in account.ledger %}
+            <tr><td>{{ row.date }}</td><td>{{ row.label }}</td><td>{{ delta(row) }}</td><td>{{ row.reference }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <ul class="aw-billing-cards" role="list">
+        {% for row in account.ledger %}
+        <li class="aw-card aw-card--compact">
+          <div class="aw-row-between"><strong>{{ row.label }}</strong>{{ delta(row) }}</div>
+          <dl>
+            <dt>时间</dt><dd>{{ row.date }}</dd>
+            <dt>关联编号</dt><dd class="aw-billing-reference">{{ row.reference or '—' }}</dd>
+          </dl>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="aw-empty-note">暂无流水。任务扣费、退款及充值都会记录在这里。</p>{% endif %}
     </section>
-    <section class="aw-card"><h2>订单记录</h2>
-      {% if account.orders.length %}<div class="aw-table-wrap"><table class="aw-table"><thead><tr><th>订单</th><th>时间</th><th>金额 / 额度</th><th>状态</th><th>收据</th></tr></thead><tbody>{% for order in account.orders %}<tr><td>{{ order.packageId }}<br>{{ order.id }}</td><td>{{ order.date }}</td><td>{{ order.amount }} / {{ order.credits }}</td><td>{{ order.status }}</td><td>{% if order.receipt %}<a class="aw-btn aw-btn--subtle" href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="aw-empty-note">暂无订单。选择套餐后可在这里查看付款进度。</p>{% endif %}
+    <section class="aw-card aw-billing-history" aria-labelledby="aw-orders-title">
+      <h2 id="aw-orders-title">订单记录</h2>
+      {% if account.orders.length %}
+      <div class="aw-table-wrap aw-billing-table" role="region" aria-labelledby="aw-orders-title" tabindex="0">
+        <table class="aw-table">
+          <thead><tr><th scope="col">套餐 / 订单</th><th scope="col">时间</th><th scope="col">金额 / 额度</th><th scope="col">状态</th><th scope="col">收据</th></tr></thead>
+          <tbody>{% for order in account.orders %}
+            <tr><td>{{ order.packageId }}<br>{{ order.id }}</td><td>{{ order.date }}</td><td>{{ order.amount }} / {{ order.credits }}</td><td>{{ order.status }}</td><td>{{ receipt(order) }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <ul class="aw-billing-cards" role="list">
+        {% for order in account.orders %}
+        <li class="aw-card aw-card--compact">
+          <div class="aw-row-between"><strong>{{ order.packageId }}</strong><span class="aw-role-pill">{{ order.status }}</span></div>
+          <dl>
+            <dt>订单编号</dt><dd class="aw-billing-reference">{{ order.id }}</dd>
+            <dt>时间</dt><dd>{{ order.date }}</dd>
+            <dt>金额 / 额度</dt><dd>{{ order.amount }} / {{ order.credits }} 额度</dd>
+          </dl>
+          {% if order.receipt %}{{ receipt(order) }}{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="aw-empty-note">暂无订单。选择套餐后可在这里查看付款进度。</p>{% endif %}
     </section>
     {% if nextUrl %}<a href="{{ nextUrl }}">查看更早记录</a>{% endif %}
     {% else %}

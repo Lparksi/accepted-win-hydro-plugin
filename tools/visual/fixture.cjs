@@ -111,9 +111,9 @@ function render(view, state, catalog = sampleCatalog) {
     tpl = view;
     data.state = ['disabled', 'unavailable'].includes(state) ? state : 'available';
     const ledger = [
-      { date: '2026-12-08', label: '任务扣费', delta: -1, reference: '任务 5AD11' },
-      { date: '2026-12-07', label: '失败退还', delta: 1, reference: '任务 5AD13' },
-      { date: '2026-12-06', label: '充值到账', delta: 15, reference: '订单 S0001' },
+      { date: '2026-12-08 09:20 UTC', label: '任务扣费', delta: -1, reference: '任务 5AD11' },
+      { date: '2026-12-07 09:20 UTC', label: '失败退还', delta: 1, reference: '任务 5AD13' },
+      { date: '2026-12-06 09:20 UTC', label: '充值到账', delta: 15, reference: '订单 S0001' },
     ];
     data.account = {
       mode: catalog.mode,
@@ -140,11 +140,11 @@ function render(view, state, catalog = sampleCatalog) {
           ? []
           : [
               {
-                id: 'S0001',
+                id: '0005ad11-1234-4567-89ab-123456789abc',
                 packageId: catalog.packages[1].label,
                 credits: catalog.packages[1].credits,
                 amount: 'USD 8.00',
-                date: '2026-12-06',
+                date: '2026-12-06 09:20 UTC',
                 status: '已支付',
                 receipt: 'https://pay.stripe.com/receipts/fixture',
               },

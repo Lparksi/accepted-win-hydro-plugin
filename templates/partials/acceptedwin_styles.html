@@ -1074,4 +1074,19 @@
 .aw-root .aw-cost,.aw-root .aw-empty-note{font-size:14px;color:#526b67;margin:8px 0}
 .aw-root .aw-main h2{line-height:1.4}.aw-root .aw-plan form{margin-top:auto}
 @media(max-width:760px){.aw-root .aw-plans{grid-template-columns:1fr}.aw-root .aw-balance,.aw-root .aw-quota-strip{padding:18px;flex-wrap:wrap}.aw-root .aw-table-wrap{overflow:auto}}
+.aw-root .aw-billing-history { min-width: 0; }
+.aw-root .aw-billing-table { overflow-x: auto; }
+.aw-root .aw-billing-table .aw-table th,
+.aw-root .aw-billing-table .aw-table td,
+.aw-root .aw-billing-receipt { white-space: nowrap; }
+.aw-root .aw-billing-cards { display: none; }
+@media (width < 640px) {
+  .aw-root .aw-billing-table { display: none; }
+  .aw-root .aw-billing-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .aw-root .aw-billing-cards dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 14px; }
+  .aw-root .aw-billing-cards dt { color: var(--aw-on-surface-variant); }
+  .aw-root .aw-billing-cards dd { margin: 0; word-break: normal; overflow-wrap: normal; }
+  .aw-root .aw-billing-cards .aw-billing-reference { overflow-wrap: anywhere; }
+  .aw-root .aw-billing-cards .aw-billing-receipt { align-self: flex-start; min-height: 44px; }
+}
 </style>
