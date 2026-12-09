@@ -1,12 +1,12 @@
-<div class="aw-page-head">
+<div class="section__header aw-page-head">
   <div class="aw-page-head-text">
-    <h1 class="aw-headline-md">当前已启用域定时周报（最近 20 条）</h1>
+    <h1 class="section__title aw-headline-md">当前已启用域定时周报（最近 20 条）</h1>
     <p class="aw-body-md">
       只显示当前域（{{ domainId }}）最近 20 条定时周报。本域授权教师可查看，完成后可下载；手动周报只在发起人的个人记录显示。
     </p>
   </div>
   <div class="aw-row">
-    <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">
+    <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary">
       <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       <span>刷新列表</span>
     </a>
@@ -14,7 +14,7 @@
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="requestId" value="{{ requestId }}">
       <input type="hidden" name="fromView" value="scheduled">
-      <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
+      <button type="submit" name="action" value="weekly-report" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>发起手动周报任务</span>
       </button>
@@ -29,11 +29,11 @@
   </span>
   <h2 class="aw-title-lg">暂时无法查询定时周报</h2>
   <p class="aw-body-md">云端服务暂未返回本域定时周报列表，请稍后点击刷新重试。</p>
-  <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">刷新列表</a>
+  <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary">刷新列表</a>
 </section>
 {% elif scheduled and scheduled.length %}
 <section class="aw-table-wrap aw-desktop-only" aria-label="本域定时周报列表" data-aw-scheduled-state="list">
-  <table class="aw-table">
+  <table class="data-table aw-table">
     <thead>
       <tr>
         <th scope="col">定时任务编号 / 归属域</th>
@@ -49,7 +49,7 @@
         <td>
           <div class="aw-stack-xs">
             <span class="aw-mono-md">{{ report.shortId }} · {{ domainName }}</span>
-            <span class="aw-body-sm">定时域周报（第 {{ loop.index }} / {{ scheduled.length }} 条 · {{ report.id }}）</span>
+            <span class="help-text aw-body-sm">定时域周报（第 {{ loop.index }} / {{ scheduled.length }} 条 · {{ report.id }}）</span>
             {% if report.failure %}
             <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
             {% endif %}
@@ -58,7 +58,7 @@
         <td>
           <div class="aw-stack-xs">
             <span class="aw-body-md" style="color:var(--aw-on-surface);">定时排期 · 以服务端时区为准</span>
-            <span class="aw-body-sm">本域授权教师均可查看与下载</span>
+            <span class="help-text aw-body-sm">本域授权教师均可查看与下载</span>
           </div>
         </td>
         <td class="aw-mono-sm aw-tabular" style="color:var(--aw-on-surface-variant);">{{ report.createdAt }}</td>
@@ -75,13 +75,13 @@
         </td>
         <td class="aw-td-right">
           <div class="aw-row" style="justify-content:flex-end;">
-            <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
+            <a href="?taskId={{ report.id }}&amp;from=scheduled" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
             {% if report.status == 'completed' %}
             <form method="post" action="{{ postUrl }}" class="aw-inline-form">
               <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
               <input type="hidden" name="taskId" value="{{ report.id }}">
               <input type="hidden" name="fromView" value="scheduled">
-              <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">下载周报 PNG</button>
+              <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">下载周报 PNG</button>
             </form>
             {% endif %}
           </div>
@@ -94,7 +94,7 @@
 
 <section class="aw-stack-sm aw-mobile-only" aria-label="本域定时周报列表（移动端）" data-aw-scheduled-state="list-mobile">
   {% for report in scheduled %}
-  <article class="aw-card aw-card--compact" data-aw-scheduled-id="{{ report.id }}">
+  <article class="section aw-card aw-card--compact" data-aw-scheduled-id="{{ report.id }}">
     <div class="aw-row-between">
       <span class="aw-mono-sm">{{ report.shortId }}</span>
       {% if report.status == 'completed' %}
@@ -108,23 +108,23 @@
       {% endif %}
     </div>
     <span class="aw-title-md">{{ domainName }} · 定时周报（第 {{ loop.index }} 条）</span>
-    <span class="aw-body-sm aw-tabular">定时排期 · 以服务端时区为准· {{ report.createdAt }}</span>
-    <span class="aw-body-sm">本域已授权教师均可查看与受保护下载</span>
+    <span class="help-text aw-body-sm aw-tabular">定时排期 · 以服务端时区为准· {{ report.createdAt }}</span>
+    <span class="help-text aw-body-sm">本域已授权教师均可查看与受保护下载</span>
     {% if report.failure %}
     <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
     {% endif %}
     {% if report.status == 'completed' %}
     <div class="aw-mobile-actions">
-      <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
+      <a href="?taskId={{ report.id }}&amp;from=scheduled" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
       <form method="post" action="{{ postUrl }}" class="aw-inline-form">
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="taskId" value="{{ report.id }}">
         <input type="hidden" name="fromView" value="scheduled">
-        <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">下载 PNG</button>
+        <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">下载 PNG</button>
       </form>
     </div>
     {% else %}
-    <a href="?taskId={{ report.id }}&amp;from=scheduled" class="aw-btn aw-btn--secondary aw-btn--sm aw-btn--full">查看任务详情</a>
+    <a href="?taskId={{ report.id }}&amp;from=scheduled" class="rounded button aw-btn aw-btn--secondary aw-btn--sm aw-btn--full">查看任务详情</a>
     {% endif %}
   </article>
   {% endfor %}

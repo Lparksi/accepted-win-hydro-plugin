@@ -11,21 +11,21 @@
 </div>
 
 {% if task %}
-<section data-aw-poll-region data-aw-refresh="?taskId={{ task.id }}&amp;from={{ fromView }}" class="aw-card" aria-label="任务详情" data-aw-task-status="{{ task.status }}" data-aw-task-source="{{ task.source }}">
+<section data-aw-poll-region data-aw-refresh="?taskId={{ task.id }}&amp;from={{ fromView }}" class="section aw-card" aria-label="任务详情" data-aw-task-status="{{ task.status }}" data-aw-task-source="{{ task.source }}">
   <div class="aw-row-start-between">
     <div class="aw-stack-xs" style="min-width:0;flex:1 1 280px;">
       <div class="aw-row">
         <span class="aw-mono-md">{{ task.id }}</span>
         <span class="aw-tag{% if task.source == 'scheduled' %} aw-tag--primary{% endif %}" data-aw-scope-badge>{{ task.scopeLabel }}</span>
       </div>
-      <h1 class="aw-headline-md">{{ task.title }}</h1>
-      <span class="aw-body-sm aw-tabular">
+      <h1 class="section__title aw-headline-md">{{ task.title }}</h1>
+      <span class="help-text aw-body-sm aw-tabular">
         所属域：{{ task.domainId }}{% if task.createdAt %} · 创建时间：{{ task.createdAt }}{% endif %} · 上次刷新：{{ refreshedAt }}
       </span>
     </div>
 
     <div class="aw-row">
-      <a href="?taskId={{ task.id }}&amp;from={{ fromView }}" class="aw-btn aw-btn--secondary aw-btn--sm">
+      <a href="?taskId={{ task.id }}&amp;from={{ fromView }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         <span>手动刷新状态</span>
       </a>
@@ -64,15 +64,15 @@
       <div class="aw-stack-xs">
         <span class="aw-title-md" style="color:inherit;">任务执行失败</span>
         <span class="aw-body-md" style="color:inherit;">{{ task.failure }}</span>
-        <span class="aw-body-sm" style="color:inherit;opacity:0.9;">为保障系统安全，内部沙箱及服务端日志不对外展示。</span>
+        <span class="help-text aw-body-sm" style="color:inherit;opacity:0.9;">为保障系统安全，内部沙箱及服务端日志不对外展示。</span>
       </div>
     </div>
     {% if task.retryView == 'testdata' %}
-    <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回造数表单</a>
+    <a href="{{ navUrls.testdata }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回造数表单</a>
     {% elif task.retryView == 'reports' %}
-    <a href="{{ navUrls.reports }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回周报页面</a>
+    <a href="{{ navUrls.reports }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回周报页面</a>
     {% else %}
-    <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回工作台</a>
+    <a href="{{ navUrls.workbench }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">返回工作台</a>
     {% endif %}
   </div>
   {% elif task.status == 'completed' %}
@@ -93,7 +93,7 @@
       {% endif %}
       <div class="aw-stack-xs">
         <span class="aw-mono-md">{{ task.artifactTitle }}</span>
-        <span class="aw-body-sm">{{ task.artifactHint }}</span>
+        <span class="help-text aw-body-sm">{{ task.artifactHint }}</span>
       </div>
     </div>
 
@@ -101,7 +101,7 @@
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="taskId" value="{{ task.id }}">
       <input type="hidden" name="fromView" value="{{ fromView }}">
-      <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary">
+      <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span>{{ task.downloadLabel }}</span>
       </button>
@@ -117,8 +117,8 @@
   <h1 class="aw-title-lg">暂时无法获取任务状态</h1>
   <p class="aw-body-md">无法读取此任务的状态。请稍后重试，或返回工作台重新打开任务。</p>
   <div class="aw-row">
-    <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--primary">返回教师工作台</a>
-    <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">查看定时周报</a>
+    <a href="{{ navUrls.workbench }}" class="primary rounded button aw-btn aw-btn--primary">返回教师工作台</a>
+    <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary">查看定时周报</a>
   </div>
 </section>
 {% endif %}

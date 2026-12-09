@@ -252,3 +252,12 @@ test('verified npm Hydro distributions retain the integration hook and render th
     assert.match(html,/获取第 1 步诊断方向/);
   }
 });
+
+test('the signed request allows the entire server deadline plus transport margin', async () => {
+  const env=fixture(), timeout=AbortSignal.timeout, seen=[];
+  AbortSignal.timeout=ms=>{seen.push(ms);return timeout(ms);};
+  try { await withFetch(env,async()=>await env.setup().post()); }
+  finally { AbortSignal.timeout=timeout; }
+  assert.equal(env.calls.length,1);
+  assert.deepEqual(seen,[55000]);
+});

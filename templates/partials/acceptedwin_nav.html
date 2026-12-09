@@ -1,37 +1,15 @@
 <a href="#aw-content" class="aw-skip-link">跳到教研内容</a>
-<header class="aw-shell-header">
-  <div class="aw-shell-top">
-    <div class="aw-brand-group">
-
-      {% include "partials/acceptedwin_logo.html" %}
-        <span class="aw-brand-name">Accepted.win</span>
-      <span class="aw-domain-chip">{{ domainName }}{% if domainName != domainId %} ({{ domainId }}){% endif %}</span>
-    </div>
-    <div class="aw-role-group">
-      {% if billingUrl %}<a class="aw-link" href="{{ billingUrl }}">站点充值</a>{% endif %}
-      {% if quota and quota.balance is defined %}<span class="aw-role-pill">剩余 {{ quota.balance }} 积分</span>{% endif %}
-      <span class="aw-role-name">{{ teacherName }}</span>
-      <span class="aw-role-pill">域教师权限</span>
-    </div>
+<nav class="section aw-subnav" aria-label="教研功能导航">
+  <ul class="menu aw-subnav-inner">
+    <li class="menu__item"><a href="{{ navUrls.workbench }}" class="menu__link aw-subnav-link"{% if view == 'workbench' %} aria-current="page"{% endif %}>教师工作台</a></li>
+    <li class="menu__item"><a href="{{ navUrls.testdata }}" class="menu__link aw-subnav-link"{% if view == 'testdata' %} aria-current="page"{% endif %}>测试数据表单</a></li>
+    <li class="menu__item"><a href="{{ navUrls.reports }}" class="menu__link aw-subnav-link"{% if view == 'reports' %} aria-current="page"{% endif %}>学情周报</a></li>
+    <li class="menu__item"><a href="{{ navUrls.scheduled }}" class="menu__link aw-subnav-link"{% if view == 'scheduled' %} aria-current="page"{% endif %}>定时周报</a></li>
+  </ul>
+  {% if (quota and quota.balance is defined) or billingUrl %}
+  <div class="section__body aw-nav-summary">
+    {% if quota and quota.balance is defined %}<span class="help-text">剩余 {{ quota.balance }} 积分</span>{% endif %}
+    {% if billingUrl %}<a href="{{ billingUrl }}">站点充值</a>{% endif %}
   </div>
-  <nav class="aw-subnav-bar" aria-label="Accepted.win 教研功能导航">
-    <div class="aw-subnav-inner">
-      <a href="{{ navUrls.workbench }}" class="aw-subnav-link{% if view == 'workbench' %} is-active{% endif %}"{% if view == 'workbench' %} aria-current="page"{% endif %}>
-        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>教师工作台</span>
-      </a>
-      <a href="{{ navUrls.testdata }}" class="aw-subnav-link{% if view == 'testdata' %} is-active{% endif %}"{% if view == 'testdata' %} aria-current="page"{% endif %}>
-        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>测试数据表单</span>
-      </a>
-      <a href="{{ navUrls.reports }}" class="aw-subnav-link{% if view == 'reports' %} is-active{% endif %}"{% if view == 'reports' %} aria-current="page"{% endif %}>
-        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>学情周报</span>
-      </a>
-      <a href="{{ navUrls.scheduled }}" class="aw-subnav-link{% if view == 'scheduled' %} is-active{% endif %}"{% if view == 'scheduled' %} aria-current="page"{% endif %}>
-        <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>定时周报</span>
-      </a>
-    </div>
-  </nav>
-</header>
+  {% endif %}
+</nav>

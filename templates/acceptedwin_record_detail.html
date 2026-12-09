@@ -2,6 +2,10 @@
 {% block content %}
 {{ super() }}
 {% if awStudentHint %}
-  {% include "partials/acceptedwin_student_hint.html" %}
+<div class="row">
+  <div class="medium-9 columns collapsed">
+    {% include "partials/acceptedwin_student_hint.html" %}
+  </div>
+</div>
 {% endif %}
 {% endblock %}

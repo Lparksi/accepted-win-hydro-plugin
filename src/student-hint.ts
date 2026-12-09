@@ -67,6 +67,8 @@ export interface HintPorts {
 }
 
 const path='/v1/student-hints';
+// Allow the upstream's 48s shared deadline plus network/serialization overhead.
+const hintRequestTimeoutMs=55_000;
 const route='acceptedwin_student_hint';
 const recordIdPattern = /^[a-f0-9]{24}$/;
 const dayFormat = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -260,7 +262,7 @@ export function registerStudentHints(ports:HintPorts) {
           const body=JSON.stringify({domainId:domain,requestKey,recordKey,contest:false,level,...input,
             ...(first?{previousCategory:first.category,previousSummary:first.summary}:{})});
           if(Buffer.byteLength(body)>24*1024)return this.fail(400,'这次提交的调试片段过长。',rid);
-          const response=await request(cfg,'POST',path,body,true,45_000).catch(()=>null);
+          const response=await request(cfg,'POST',path,body,true,hintRequestTimeoutMs).catch(()=>null);
           if(!response)return fail();
           if(!response.ok) {
             await response.body?.cancel().catch(()=>{});

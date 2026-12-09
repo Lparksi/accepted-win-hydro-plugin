@@ -1,16 +1,16 @@
-<div class="aw-page-head">
+<div class="section__header aw-page-head">
   <div class="aw-page-head-text">
-    <h1 class="aw-headline-md">生成 20 组测试数据 ZIP</h1>
+    <h1 class="section__title aw-headline-md">生成 20 组测试数据 ZIP</h1>
     <p class="aw-body-md">输入域内题目编号与数据约束，生成包含 20 对标准输入输出文件的 ZIP 包，用于 HydroOJ 题目页手动导入。</p>
   </div>
-  <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--secondary">
+  <a href="{{ navUrls.workbench }}" class="rounded button aw-btn aw-btn--secondary">
     <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
     <span>返回教师工作台</span>
   </a>
 </div>
 
 <div class="aw-grid-12">
-  <section class="aw-col-6 aw-card" aria-label="单题测试数据表单">
+  <section class="section aw-col-6 aw-card" aria-label="单题测试数据表单">
     <form method="post" action="{{ postUrl }}" class="aw-stack-md" data-aw-testdata-form data-aw-submit-lock>
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="requestId" value="{{ requestId }}">
@@ -24,7 +24,7 @@
             type="text"
             readonly
             value="{{ domainId }}{% if domainName != domainId %}（{{ domainName }}）{% endif %}"
-            class="aw-input"
+            class="textbox aw-input"
           >
         </div>
         <div class="aw-field">
@@ -39,12 +39,12 @@
             value="{{ problemId }}"
             aria-describedby="aw-td-pid-help"
             {% if fieldErrors and fieldErrors.problemId %}aria-invalid="true"{% endif %}
-            class="aw-input{% if fieldErrors and fieldErrors.problemId %} is-invalid{% endif %}"
+            class="textbox aw-input{% if fieldErrors and fieldErrors.problemId %} is-invalid{% endif %}"
           >
           {% if fieldErrors and fieldErrors.problemId %}
           <span id="aw-td-pid-help" class="aw-field-error">{{ fieldErrors.problemId }}</span>
           {% else %}
-          <span id="aw-td-pid-help" class="aw-body-sm">填写题目页的编号；不确定时优先使用 Hydro 内部数字编号。</span>
+          <span id="aw-td-pid-help" class="help-text aw-body-sm">填写题目页的编号；不确定时优先使用 Hydro 内部数字编号。</span>
           {% endif %}
         </div>
       </div>
@@ -63,34 +63,34 @@
           placeholder="仅填写本题所需的输入输出格式、数据范围及边界构造约束（不自动读取或传输题面与源码）"
           aria-describedby="aw-td-constraints-help aw-td-bytes"
           {% if fieldErrors and fieldErrors.constraints %}aria-invalid="true"{% endif %}
-          class="aw-textarea{% if fieldErrors and fieldErrors.constraints %} is-invalid{% endif %}"
+          class="textbox aw-textarea{% if fieldErrors and fieldErrors.constraints %} is-invalid{% endif %}"
         >{{ constraints }}</textarea>
         {% if fieldErrors and fieldErrors.constraints %}
         <span id="aw-td-constraints-help" class="aw-field-error">{{ fieldErrors.constraints }}</span>
         {% else %}
-        <span id="aw-td-constraints-help" class="aw-body-sm">上限 12,000 字节。插件仅提交您填写的题号与约束，不自动上传题面、提交源码或现有测试数据。</span>
+        <span id="aw-td-constraints-help" class="help-text aw-body-sm">上限 12,000 字节。插件仅提交您填写的题号与约束，不自动上传题面、提交源码或现有测试数据。</span>
         {% endif %}
       </div>
 
       <div class="aw-subpanel aw-row-between">
-        <span class="aw-body-sm" style="color:var(--aw-on-surface);">输出规格：固定生成 20 组标准输入输出文件（01.in/out ~ 20.in/out）</span>
-        <span class="aw-body-sm">按租户积分计费 · 提交后校验</span>
+        <span class="help-text aw-body-sm" style="color:var(--aw-on-surface);">输出规格：固定生成 20 组标准输入输出文件（01.in/out ~ 20.in/out）</span>
+        <span class="help-text aw-body-sm">按租户积分计费 · 提交后校验</span>
       </div>
 
       <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.testdata %}{{ quota.creditRanges.testdata.min }}–{{ quota.creditRanges.testdata.max }}{% else %}11–16{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
-      <button type="submit" name="action" value="testdata" class="aw-btn aw-btn--primary aw-btn--full" data-aw-loading-text="正在提交造数任务…">
+      <button type="submit" name="action" value="testdata" class="primary rounded button aw-btn aw-btn--primary aw-btn--full" data-aw-loading-text="正在提交造数任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span>提交造数任务</span>
       </button>
     </form>
   </section>
 
-  <section class="aw-col-6 aw-card" aria-label="20 组测试数据产物规格">
+  <section class="section aw-col-6 aw-card" aria-label="20 组测试数据产物规格">
     {% if latestCompletedTestdata %}
     <div class="aw-row-start-between">
       <div class="aw-stack-xs">
         <span class="aw-mono-md">{{ latestCompletedTestdata.artifactTitle }}</span>
-        <span class="aw-body-sm">任务编号：{{ latestCompletedTestdata.shortId }}{% if latestCompletedTestdata.createdAt %} · {{ latestCompletedTestdata.createdAt }}{% endif %}</span>
+        <span class="help-text aw-body-sm">任务编号：{{ latestCompletedTestdata.shortId }}{% if latestCompletedTestdata.createdAt %} · {{ latestCompletedTestdata.createdAt }}{% endif %}</span>
       </div>
       <span class="aw-badge aw-badge--success">已完成</span>
     </div>
@@ -98,7 +98,7 @@
     <div class="aw-row-start-between">
       <div class="aw-stack-xs">
         <span class="aw-title-md">标准 20 组测试数据产物结构</span>
-        <span class="aw-body-sm">单题任务完成后生成 20 对输入/输出文件（40 个文件 + config.yaml）</span>
+        <span class="help-text aw-body-sm">单题任务完成后生成 20 对输入/输出文件（40 个文件 + config.yaml）</span>
       </div>
       <span class="aw-badge aw-badge--neutral">单题 ZIP</span>
     </div>
@@ -112,18 +112,18 @@
       <span>17.in / .out</span><span>18.in / .out</span><span>19.in / .out</span><span>20.in / .out</span>
     </div>
 
-    <p class="aw-body-sm">
+    <p class="help-text aw-body-sm">
       下载后请在 HydroOJ 题目页面进入「测试数据管理 → 上传压缩包」完成手动导入。手动任务产物仅发起人可见。
     </p>
 
     {% if latestCompletedTestdata %}
     <div class="aw-row-between">
-      <a href="?taskId={{ latestCompletedTestdata.id }}&amp;from=testdata" class="aw-btn aw-btn--secondary">查看任务详情</a>
+      <a href="?taskId={{ latestCompletedTestdata.id }}&amp;from=testdata" class="rounded button aw-btn aw-btn--secondary">查看任务详情</a>
       <form method="post" action="{{ postUrl }}" class="aw-inline-form">
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="taskId" value="{{ latestCompletedTestdata.id }}">
         <input type="hidden" name="fromView" value="testdata">
-        <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary">
+        <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary">
           <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>下载 20 组数据 ZIP</span>
         </button>

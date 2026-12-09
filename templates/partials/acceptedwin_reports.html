@@ -1,6 +1,6 @@
-<div class="aw-page-head">
+<div class="section__header aw-page-head">
   <div class="aw-page-head-text">
-    <h1 class="aw-headline-md">学情周报</h1>
+    <h1 class="section__title aw-headline-md">学情周报</h1>
     <p class="aw-body-md">按当前授权域聚合查看周报记录，手动补生成个人周报并下载适合转发家长的 PNG 长图。</p>
   </div>
 
@@ -11,7 +11,7 @@
       <input type="hidden" name="requestId" value="{{ requestId }}">
       <input type="hidden" name="fromView" value="reports">
       <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
-      <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
+      <button type="submit" name="action" value="weekly-report" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>手动生成本周报告</span>
       </button>
@@ -22,7 +22,7 @@
 <div class="aw-banner aw-banner--info" role="note">
   <div class="aw-banner-lead">
     <svg class="aw-svg" style="color:var(--aw-primary);" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-    <span class="aw-body-sm" style="color:var(--aw-on-surface);">可见性边界：定时排期周报对本域授权教师可见；手动发起的周报仅归属发起人（{{ teacherName }}）可见，不会混入本域定时周报列表。</span>
+    <span class="help-text aw-body-sm" style="color:var(--aw-on-surface);">可见性边界：定时排期周报对本域授权教师可见；手动发起的周报仅归属发起人（{{ teacherName }}）可见，不会混入本域定时周报列表。</span>
   </div>
   <a href="{{ navUrls.scheduled }}" class="aw-link">仅看本域定时周报 →</a>
 </div>
@@ -39,10 +39,10 @@
 {% if combinedReports and combinedReports.length %}
 <div class="aw-row-between">
   <div class="aw-filter-bar aw-hidden" data-aw-filters role="group" aria-label="周报状态筛选">
-    <button type="button" class="aw-chip is-active" data-aw-filter="all" aria-pressed="true">全部记录 ({{ reportCounts.total }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="completed" aria-pressed="false">已完成 ({{ reportCounts.completed }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="active" aria-pressed="false">生成中 ({{ reportCounts.active }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="failed" aria-pressed="false">生成失败 ({{ reportCounts.failed }})</button>
+    <button type="button" class="rounded button aw-chip is-active" data-aw-filter="all" aria-pressed="true">全部记录 ({{ reportCounts.total }})</button>
+    <button type="button" class="rounded button aw-chip" data-aw-filter="completed" aria-pressed="false">已完成 ({{ reportCounts.completed }})</button>
+    <button type="button" class="rounded button aw-chip" data-aw-filter="active" aria-pressed="false">生成中 ({{ reportCounts.active }})</button>
+    <button type="button" class="rounded button aw-chip" data-aw-filter="failed" aria-pressed="false">生成失败 ({{ reportCounts.failed }})</button>
   </div>
   <span class="aw-sr-only" role="status" data-aw-filter-status></span>
   <span class="aw-mono-sm aw-body-sm">上次刷新：{{ refreshedAt }}</span>
@@ -52,7 +52,7 @@
   <section class="aw-col-7 aw-stack-md" aria-label="学情周报记录">
     {% for item in combinedReports %}
     <article
-      class="aw-card{% if latestCompletedReport and item.id == latestCompletedReport.id %} aw-card--highlight{% endif %}"
+      class="section aw-card{% if latestCompletedReport and item.id == latestCompletedReport.id %} aw-card--highlight{% endif %}"
       data-aw-filter-item="{{ item.filterBucket }}"
       data-aw-report-source="{{ item.source }}"
     >
@@ -67,7 +67,7 @@
             {% endif %}
           </div>
           <h2 class="aw-title-md">{{ item.title }}</h2>
-          <span class="aw-body-sm aw-tabular">
+          <span class="help-text aw-body-sm aw-tabular">
             {% if item.createdAt %}{{ item.createdAt }} · {% endif %}所属域：{{ item.domainId }}
           </span>
         </div>
@@ -86,7 +86,7 @@
       {% if item.status == 'failed' %}
       <div class="aw-safe-error aw-row-between">
         <span>安全提示：{{ item.failure }}</span>
-        <a href="?taskId={{ item.id }}&amp;from=reports" class="aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
+        <a href="?taskId={{ item.id }}&amp;from=reports" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
       </div>
       {% elif item.status == 'completed' %}
       <div class="aw-divider aw-row-between">
@@ -95,7 +95,7 @@
           <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
           <input type="hidden" name="taskId" value="{{ item.id }}">
           <input type="hidden" name="fromView" value="reports">
-          <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">
+          <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">
             <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>下载周报 PNG</span>
           </button>
@@ -103,8 +103,8 @@
       </div>
       {% else %}
       <div class="aw-divider aw-row-between">
-        <span class="aw-body-sm">正在后台生成，进入详情页将自动刷新状态</span>
-        <a href="?taskId={{ item.id }}&amp;from=reports" class="aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
+        <span class="help-text aw-body-sm">正在后台生成，进入详情页将自动刷新状态</span>
+        <a href="?taskId={{ item.id }}&amp;from=reports" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
       </div>
       {% endif %}
     </article>
@@ -115,13 +115,13 @@
     </div>
   </section>
 
-  <aside class="aw-col-5 aw-card aw-card--tinted" aria-label="当前域周报概览">
+  <aside class="section aw-col-5 aw-card aw-card--tinted" aria-label="当前域周报概览">
     <div class="aw-row-between">
       <span class="aw-title-md">当前域周报汇总</span>
-      <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary aw-btn--sm">定时列表</a>
+      <a href="{{ navUrls.scheduled }}" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">定时列表</a>
     </div>
 
-    <div class="aw-card" style="border-radius:var(--aw-radius-md);">
+    <div class="section aw-card" style="border-radius:var(--aw-radius-md);">
       <div class="aw-row-start-between" style="padding-bottom:14px;border-bottom:1px solid var(--aw-outline-variant);">
         <div class="aw-stack-xs">
           <span class="aw-label-sm" style="color:var(--aw-primary);">域内汇总 · 脱敏评测聚合</span>
@@ -135,15 +135,15 @@
 
       <div class="aw-grid-3">
         <div class="aw-kpi">
-          <span class="aw-body-sm">定时周报</span>
+          <span class="help-text aw-body-sm">定时周报</span>
           <span class="aw-kpi-val">{% if scheduledUnavailable %}暂不可用{% else %}{{ scheduledCount }} 份{% endif %}</span>
         </div>
         <div class="aw-kpi">
-          <span class="aw-body-sm">个人手动</span>
+          <span class="help-text aw-body-sm">个人手动</span>
           <span class="aw-kpi-val">{{ manualReportCount }} 份</span>
         </div>
         <div class="aw-kpi">
-          <span class="aw-body-sm">已完成可下</span>
+          <span class="help-text aw-body-sm">已完成可下</span>
           <span class="aw-kpi-val aw-kpi-val--primary">{{ reportCounts.completed }} 份</span>
         </div>
       </div>
@@ -154,27 +154,27 @@
           <span class="aw-label-sm" style="color:var(--aw-primary);">最新已完成周报 PNG</span>
           <span class="aw-mono-sm aw-body-sm">{{ latestCompletedReport.shortId }}</span>
         </div>
-        <span class="aw-body-sm">{{ latestCompletedReport.scopeLabel }}</span>
+        <span class="help-text aw-body-sm">{{ latestCompletedReport.scopeLabel }}</span>
         <div class="aw-row-between">
-          <a href="?taskId={{ latestCompletedReport.id }}&amp;from=reports" class="aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
+          <a href="?taskId={{ latestCompletedReport.id }}&amp;from=reports" class="rounded button aw-btn aw-btn--secondary aw-btn--sm">任务详情</a>
           <form method="post" action="{{ postUrl }}" class="aw-inline-form">
             <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
             <input type="hidden" name="taskId" value="{{ latestCompletedReport.id }}">
             <input type="hidden" name="fromView" value="reports">
-            <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">下载家长端 PNG</button>
+            <button type="submit" name="action" value="download" class="primary rounded button aw-btn aw-btn--primary aw-btn--sm">下载家长端 PNG</button>
           </form>
         </div>
       </div>
       {% else %}
       <div class="aw-subpanel aw-stack-xs">
         <span class="aw-label-sm" style="color:var(--aw-on-surface);">尚无已完成的可下载周报</span>
-        <p class="aw-body-sm">当前周报任务完成后，将在此处及任务详情页提供受保护的家长端 PNG 长图下载入口。</p>
+        <p class="help-text aw-body-sm">当前周报任务完成后，将在此处及任务详情页提供受保护的家长端 PNG 长图下载入口。</p>
       </div>
       {% endif %}
 
       <div class="aw-subpanel aw-stack-xs">
         <span class="aw-label-sm" style="color:var(--aw-on-surface);">手动周报可见性说明</span>
-        <p class="aw-body-sm">手动生成的学情周报仅归属发起教师（{{ teacherName }}）本人查询与下载；系统定时生成的周报则对本域所有授权教师开放。</p>
+        <p class="help-text aw-body-sm">手动生成的学情周报仅归属发起教师（{{ teacherName }}）本人查询与下载；系统定时生成的周报则对本域所有授权教师开放。</p>
       </div>
     </div>
   </aside>
@@ -193,7 +193,7 @@
     <input type="hidden" name="requestId" value="{{ requestId }}">
     <input type="hidden" name="fromView" value="reports">
     <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
-      <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
+      <button type="submit" name="action" value="weekly-report" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
       <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       <span>立即手动生成首份周报</span>
     </button>

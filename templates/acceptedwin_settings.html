@@ -1,33 +1,19 @@
-{% extends "layout/basic.html" %}
-{% block content %}
+{% extends "manage_base.html" %}
+{% block manage_content %}
 {% include "partials/acceptedwin_styles.html" %}
 <div class="aw-root" data-aw-page="settings">
   <a href="#aw-content" class="aw-skip-link">跳到站点配置</a>
-  <header class="aw-shell-header">
-    <div class="aw-shell-top">
-      <div class="aw-brand-group">
-
-        {% include "partials/acceptedwin_logo.html" %}
-        <span class="aw-brand-name">Accepted.win</span>
-        <span class="aw-domain-chip aw-domain-chip--admin">站点管理后台</span>
-      </div>
-      <div class="aw-role-group">
-        <span class="aw-role-name">{{ adminName }}</span>
-        <span class="aw-role-pill">站点管理员</span>
-      </div>
-    </div>
-  </header>
 
   <main id="aw-content" class="aw-main" tabindex="-1">
 
-    <div class="aw-page-head">
+    <div class="section__header aw-page-head">
       <div class="aw-page-head-text">
-        <h1 class="aw-headline-md">Accepted.win 站点级插件配置</h1>
+        <h1 class="section__title aw-headline-md">教研服务设置</h1>
         <p class="aw-body-md">仅站点管理员可见。配置 HTTPS API 接入点、站点密钥与允许使用插件的 HydroOJ 域 ID 列表。</p>
       </div>
     </div>
 
-    <section class="aw-quota-strip"><div><strong>当前积分概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 积分{% else %}余额暂不可用{% endif %}</p></div><a class="aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点积分 / 充值</a></section>
+    <section class="section aw-card aw-quota-strip"><div><strong>当前积分概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 积分{% else %}余额暂不可用{% endif %}</p></div><a class="rounded button aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点积分 / 充值</a></section>
 
     {% if errorMessage %}
     <div class="aw-banner aw-banner--error" role="alert" data-aw-banner="error">
@@ -51,7 +37,7 @@
     <div id="aw-paused-banner" class="aw-banner aw-banner--warning{% if not isPaused or errorMessage %} aw-hidden{% endif %}" role="status" data-aw-banner="paused">
       <div class="aw-banner-lead">
         <svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg>
-        <span>{% if saved %}站点配置已保存；{% endif %}启用域列表为空，本实例的 Accepted.win 插件功能已暂停。</span>
+        <span>{% if saved %}站点配置已保存；{% endif %}启用域列表为空，本实例的教研服务功能已暂停。</span>
       </div>
       {% if updatedAt %}<span class="aw-mono-sm aw-tabular">{{ updatedAt }}</span>{% endif %}
     </div>
@@ -59,7 +45,7 @@
     <form method="post" class="aw-grid-12" novalidate data-aw-settings-form data-aw-submit-lock>
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
 
-      <section class="aw-col-7 aw-card">
+      <section class="section aw-col-7 aw-card">
         <h2 class="aw-title-md">HTTPS API 与凭证设置</h2>
 
         <div class="aw-field">
@@ -73,12 +59,12 @@
             value="{{ apiBase }}"
             aria-describedby="aw-settings-apiBase-help"
             {% if errors.apiBase %}aria-invalid="true"{% endif %}
-            class="aw-input{% if errors.apiBase %} is-invalid{% endif %}"
+            class="textbox aw-input{% if errors.apiBase %} is-invalid{% endif %}"
           >
           {% if errors.apiBase %}
           <span id="aw-settings-apiBase-help" class="aw-field-error">{{ errors.apiBase }}</span>
           {% else %}
-          <span id="aw-settings-apiBase-help" class="aw-body-sm">仅填写协议与主机（Origin），例如 https://api.accepted.win，不要包含路径或尾部斜杠。</span>
+          <span id="aw-settings-apiBase-help" class="help-text aw-body-sm">仅填写协议与主机（Origin），例如 https://api.accepted.win，不要包含路径或尾部斜杠。</span>
           {% endif %}
         </div>
 
@@ -94,12 +80,12 @@
             value="{{ siteKey }}"
             aria-describedby="aw-settings-siteKey-help"
             {% if errors.siteKey %}aria-invalid="true"{% endif %}
-            class="aw-input{% if errors.siteKey %} is-invalid{% endif %}"
+            class="textbox aw-input{% if errors.siteKey %} is-invalid{% endif %}"
           >
           {% if errors.siteKey %}
           <span id="aw-settings-siteKey-help" class="aw-field-error">{{ errors.siteKey }}</span>
           {% else %}
-          <span id="aw-settings-siteKey-help" class="aw-body-sm">填写服务端为当前站点签发的标识，不是域名或 HydroOJ 域 ID。</span>
+          <span id="aw-settings-siteKey-help" class="help-text aw-body-sm">填写服务端为当前站点签发的标识，不是域名或 HydroOJ 域 ID。</span>
           {% endif %}
         </div>
 
@@ -127,17 +113,17 @@
             {% if not hasSecret %}required{% endif %}
             aria-describedby="aw-settings-secretKey-help"
             {% if errors.secretKey %}aria-invalid="true"{% endif %}
-            class="aw-input{% if errors.secretKey %} is-invalid{% endif %}"
+            class="textbox aw-input{% if errors.secretKey %} is-invalid{% endif %}"
           >
           {% if errors.secretKey %}
           <span id="aw-settings-secretKey-help" class="aw-field-error">{{ errors.secretKey }}</span>
           {% else %}
-          <span id="aw-settings-secretKey-help" class="aw-body-sm">系统不回显已保存的密钥内容（包括尾缀），仅更新其他字段时请保持此框为空。</span>
+          <span id="aw-settings-secretKey-help" class="help-text aw-body-sm">系统不回显已保存的密钥内容（包括尾缀），仅更新其他字段时请保持此框为空。</span>
           {% endif %}
         </div>
       </section>
 
-      <section class="aw-col-5 aw-card">
+      <section class="section aw-col-5 aw-card">
         <div class="aw-row-between">
           <label for="aw-domains" class="aw-title-md">已启用域 ID 列表</label>
           <span id="aw-domain-pill" class="aw-badge {% if errorMessage %}aw-badge--neutral{% elif isPaused %}aw-badge--warning{% else %}aw-badge--success{% endif %}">
@@ -153,44 +139,44 @@
             placeholder="每行输入一个 HydroOJ 域 ID，例如：&#10;system"
             aria-describedby="aw-settings-domains-help"
             {% if errors.domains %}aria-invalid="true"{% endif %}
-            class="aw-textarea{% if errors.domains %} is-invalid{% endif %}"
+            class="textbox aw-textarea{% if errors.domains %} is-invalid{% endif %}"
           >{{ domains }}</textarea>
           {% if errors.domains %}
           <span id="aw-settings-domains-help" class="aw-field-error">{{ errors.domains }}</span>
           {% else %}
-          <p id="aw-settings-domains-help" class="aw-body-sm">每行填写一个 HydroOJ 域 ID（无需斜杠）。保存空列表将暂停本实例的评测上报与教师任务服务。</p>
+          <p id="aw-settings-domains-help" class="help-text aw-body-sm">每行填写一个 HydroOJ 域 ID（无需斜杠）。保存空列表将暂停本实例的评测上报与教师任务服务。</p>
           {% endif %}
         </div>
-        <p class="aw-body-sm aw-hidden" id="aw-domain-change" role="status"></p>
+        <p class="help-text aw-body-sm aw-hidden" id="aw-domain-change" role="status"></p>
 
         {% if teacherUrl %}
-        <a href="{{ teacherUrl }}" class="aw-btn aw-btn--subtle aw-btn--full">
+        <a href="{{ teacherUrl }}" class="rounded button aw-btn aw-btn--subtle aw-btn--full">
           <span>前往域管理 · 教师工作台（{{ firstEnabledDomain }}）</span>
           <svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
         {% endif %}
       </section>
-      <section class="aw-col-12 aw-card" aria-labelledby="aw-hint-settings">
-        <h2 id="aw-hint-settings" class="aw-title-md">学生 AI 调试助手</h2>
+      <section class="section aw-col-12 aw-card" aria-labelledby="aw-hint-settings">
+        <h2 id="aw-hint-settings" class="aw-title-md">调试提示</h2>
         <p class="aw-body-md">默认关闭，须由管理员在指定域逐项开启。比赛、测验和预测提交不可用。</p>
         <div class="aw-field">
-          <label><input type="checkbox" name="hintsEnabled" value="1"{% if hints.enabled %} checked{% endif %}> 启用学生 AI 调试助手</label>
+          <label><input type="checkbox" name="hintsEnabled" value="1"{% if hints.enabled %} checked{% endif %}> 启用调试提示</label>
         </div>
         <div class="aw-field">
           <label class="aw-label" for="aw-hint-domains">允许使用提示的域（每行一个 ID）</label>
-          <textarea class="aw-input" id="aw-hint-domains" name="hintDomains" rows="3" maxlength="8192" aria-describedby="aw-hint-domains-note">{{ hints.domains | escape }}</textarea>
-          <p class="aw-body-sm" id="aw-hint-domains-note">仅可填写上方已启用的域。关闭总开关可暂停所有域。</p>
+          <textarea class="textbox aw-input" id="aw-hint-domains" name="hintDomains" rows="3" maxlength="8192" aria-describedby="aw-hint-domains-note">{{ hints.domains | escape }}</textarea>
+          <p class="help-text aw-body-sm" id="aw-hint-domains-note">仅可填写上方已启用的域。关闭总开关可暂停所有域。</p>
         </div>
         <div class="aw-field">
           <label class="aw-label" for="aw-hint-daily-limit">每名学生每日提示上限（北京时间，1–50）</label>
-          <input class="aw-input" id="aw-hint-daily-limit" name="hintDailyLimit" type="number" min="1" max="50" value="{{ hints.dailyLimit | default(5) }}">
+          <input class="textbox aw-input" id="aw-hint-daily-limit" name="hintDailyLimit" type="number" min="1" max="50" value="{{ hints.dailyLimit | default(5) }}">
         </div>
-        <p class="aw-body-sm">仅在主动点击并同意后发送当前提交的必要代码片段、题面和编译提示，不附带学生身份；云端不保存源码、题面或编译错误。本地只缓存安全提示内容，重看不会重复扣积分。</p>
+        <p class="help-text aw-body-sm">仅在主动点击并同意后发送当前提交的必要代码片段、题面和编译提示，不附带学生身份；云端不保存源码、题面或编译错误。本地只缓存安全提示内容，重看不会重复扣积分。</p>
       </section>
 
-      <div class="aw-card aw-card--compact aw-settings-actions aw-row-between">
-        <span class="aw-body-sm">保存后立即对已启用域的评测上报与教研任务生效。</span>
-        <button type="submit" class="aw-btn aw-btn--primary" data-aw-loading-text="正在保存…">保存站点配置</button>
+      <div class="section aw-card aw-card--compact aw-settings-actions aw-row-between">
+        <span class="help-text aw-body-sm">保存后立即对已启用域的评测上报与教研任务生效。</span>
+        <button type="submit" class="primary rounded button aw-btn aw-btn--primary" data-aw-loading-text="正在保存…">保存站点配置</button>
       </div>
     </form>
   </main>

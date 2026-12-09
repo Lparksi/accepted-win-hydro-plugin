@@ -1,9 +1,15 @@
 {% extends "layout/basic.html" %}
 {% block content %}
-<section class="aw-student-hint" aria-labelledby="aw-hint-result-title">
-  <h1 id="aw-hint-result-title">学生 AI 调试助手</h1>
-  <p role="status">{{ message | escape }}</p>
-  {% if backUrl %}<a class="aw-student-hint__button" href="{{ backUrl | escape }}">返回提交记录</a>{% endif %}
-</section>
+<div class="row">
+  <div class="medium-9 columns collapsed">
+    <section class="section aw-student-hint" aria-labelledby="aw-hint-result-title">
+      <div class="section__header"><h1 class="section__title" id="aw-hint-result-title">调试提示</h1></div>
+      <div class="section__body typo">
+        <p role="status">{{ message | escape }}</p>
+        {% if backUrl %}<a class="rounded button" href="{{ backUrl | escape }}">返回提交记录</a>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
 {% include "partials/acceptedwin_student_hint_styles.html" %}
 {% endblock %}

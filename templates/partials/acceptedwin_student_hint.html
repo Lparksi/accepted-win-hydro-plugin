@@ -1,7 +1,8 @@
 {% macro awHintResult(hint, title) %}
 <section class="aw-student-hint__result">
   <div class="aw-student-hint__result-head">
-    <h3>{{ title }}</h3><span class="aw-student-hint__badge">已结算 {{ hint.creditsCharged | escape }} 积分</span>
+    <h3>{{ title }}</h3>
+    <span class="help-text">已结算 {{ hint.creditsCharged | escape }} 积分</span>
   </div>
   {% set categories = {boundary:'边界条件',logic:'逻辑与流程',complexity:'运行效率',memory:'内存使用',runtime:'运行错误',compile:'编译问题',other:'排查方向'} %}
   <p><strong>{{ categories[hint.category] | default('排查方向') }}：</strong>{{ hint.summary | escape }}</p>
@@ -20,26 +21,28 @@
   <input type="hidden" name="acceptedWinCsrf" value="{{ hints.csrf | escape }}">
   <input type="hidden" name="level" value="{{ level }}">
   <label><input type="checkbox" name="consent" value="1" required> 同意仅为本次提示发送这次提交的代码片段及必要的题面和编译提示。</label>
-  <button type="submit" class="aw-student-hint__button">{{ label }}</button>
+  <button type="submit" class="primary rounded button">{{ label }}</button>
 </form>
 {% endmacro %}
 
-<section class="aw-student-hint" aria-labelledby="aw-hint-heading">
-  <div class="aw-student-hint__top">
-    <span class="aw-student-hint__eyebrow">ACCEPTED.WIN · 分步调试</span>
-    <h2 id="aw-hint-heading">学生 AI 调试助手</h2>
-    <p>先找方向，再试一个小例子。不代写答案。按实际用量结算，每步参考 3–4 积分，提交时先预扣；生成失败自动全额退还。</p>
-    <p class="aw-student-hint__note">仅在你主动请求时发送必要片段，不附带学生身份；云端不保存源码、题面或编译报错。请勿在代码里填写账号、联系方式或密钥。</p>
+<section class="section aw-student-hint" aria-labelledby="aw-hint-heading">
+  <div class="section__header">
+    <h2 class="section__title" id="aw-hint-heading">调试提示</h2>
   </div>
-  {% if awStudentHint.first %}
-    {{ awHintResult(awStudentHint.first, '01 · 诊断方向') }}
-    {% if awStudentHint.second %}
-      {{ awHintResult(awStudentHint.second, '02 · 小反例与思路') }}
+  <div class="section__body typo">
+    <p class="help-text">练习辅助 · 不提供完整代码</p>
+    <p>先找方向，再试一个小例子。每步参考 3–4 积分；先预扣，成功后按实际用量结算，失败自动全额退还。</p>
+    <p class="help-text">仅在你主动请求时发送必要片段，不附带学生身份；云端不保存源码、题面或编译报错。请勿在代码里填写账号、联系方式或密钥。</p>
+    {% if awStudentHint.first %}
+      {{ awHintResult(awStudentHint.first, '第 1 步：诊断方向') }}
+      {% if awStudentHint.second %}
+        {{ awHintResult(awStudentHint.second, '第 2 步：小反例与思路') }}
+      {% else %}
+        {{ awHintAction(awStudentHint, 2, '还卡住？获取第 2 步反例与思路') }}
+      {% endif %}
     {% else %}
-      {{ awHintAction(awStudentHint, 2, '还卡住？获取第 2 步反例与思路') }}
+      {{ awHintAction(awStudentHint, 1, '获取第 1 步诊断方向') }}
     {% endif %}
-  {% else %}
-    {{ awHintAction(awStudentHint, 1, '获取第 1 步诊断方向') }}
-  {% endif %}
+  </div>
 </section>
 {% include "partials/acceptedwin_student_hint_styles.html" %}
