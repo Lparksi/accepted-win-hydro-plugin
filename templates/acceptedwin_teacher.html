@@ -4,9 +4,9 @@
 <div class="aw-root" data-aw-page="{{ view }}">
   {% include "partials/acceptedwin_nav.html" %}
 
-  <main class="aw-main">
+  <main id="aw-content" class="aw-main" tabindex="-1">
     {% if message %}
-    <div class="aw-banner aw-banner--{{ messageTone or 'info' }}" role="alert" data-aw-banner="{{ messageTone or 'info' }}">
+    <div class="aw-banner aw-banner--{{ messageTone or 'info' }}" role="{% if messageTone == 'error' %}alert{% else %}status{% endif %}" data-aw-banner="{{ messageTone or 'info' }}">
       <div class="aw-banner-lead">
         <svg class="aw-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span>{{ message }}</span>
@@ -28,69 +28,5 @@
   </main>
 </div>
 
-<script>
-(function () {
-  var root = document.querySelector('.aw-root');
-  if (!root) return;
-
-  var chips = root.querySelectorAll('[data-aw-filter]');
-  if (chips.length) {
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        var target = chip.getAttribute('data-aw-filter');
-        chips.forEach(function (c) { c.classList.toggle('is-active', c === chip); });
-        var items = root.querySelectorAll('[data-aw-filter-item]');
-        var visible = 0;
-        items.forEach(function (item) {
-          var match = target === 'all' || item.getAttribute('data-aw-filter-item') === target;
-          item.classList.toggle('aw-hidden', !match);
-          if (match) visible += 1;
-        });
-        var emptyEl = root.querySelector('#aw-filter-empty');
-        if (emptyEl) emptyEl.classList.toggle('aw-hidden', visible > 0);
-      });
-    });
-  }
-
-  var constraintsEl = root.querySelector('#aw-td-constraints');
-  var bytesEl = root.querySelector('#aw-td-bytes');
-  if (constraintsEl && bytesEl && typeof TextEncoder !== 'undefined') {
-    var encoder = new TextEncoder();
-    var updateBytes = function () {
-      var len = encoder.encode(constraintsEl.value).length;
-      bytesEl.textContent = len + ' / 12000 字节';
-      bytesEl.style.color = len > 12000 ? 'var(--aw-error)' : '';
-    };
-    updateBytes();
-    constraintsEl.addEventListener('input', updateBytes);
-  }
-
-  root.querySelectorAll('form[data-aw-submit-lock]').forEach(function (form) {
-    form.addEventListener('submit', function (event) {
-      if (form.getAttribute('data-aw-submitting') === '1') {
-        event.preventDefault();
-        return;
-      }
-      var submitter = event.submitter || form.querySelector('button[type="submit"]');
-      if (submitter && submitter.name) {
-        var hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = submitter.name;
-        hidden.value = submitter.value;
-        form.appendChild(hidden);
-      }
-      form.setAttribute('data-aw-submitting', '1');
-      if (submitter) {
-        submitter.disabled = true;
-        var loadingText = submitter.getAttribute('data-aw-loading-text');
-        if (loadingText) {
-          var labelSpan = submitter.querySelector('span:last-child');
-          if (labelSpan) labelSpan.textContent = loadingText;
-          else submitter.textContent = loadingText;
-        }
-      }
-    });
-  });
-})();
-</script>
+{% include "partials/acceptedwin_interactions.html" %}
 {% endblock %}

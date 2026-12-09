@@ -1,12 +1,13 @@
 <div class="aw-row-between">
-  <div class="aw-row" style="gap:16px;">
+  <nav class="aw-row" style="gap:16px;" aria-label="任务返回入口">
     <a href="{{ navUrls.workbench }}" class="aw-link">
       <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       <span>返回教师工作台</span>
     </a>
-    <a href="{{ navUrls.scheduled }}" class="aw-link aw-link--muted">返回定时周报</a>
-    <a href="{{ navUrls.reports }}" class="aw-link aw-link--muted">返回班级学情</a>
-  </div>
+    {% if fromView == 'scheduled' %}<a href="{{ navUrls.scheduled }}" class="aw-link aw-link--muted">返回定时周报</a>{% endif %}
+    {% if fromView == 'reports' %}<a href="{{ navUrls.reports }}" class="aw-link aw-link--muted">返回班级学情</a>{% endif %}
+    {% if fromView == 'testdata' %}<a href="{{ navUrls.testdata }}" class="aw-link aw-link--muted">返回造数表单</a>{% endif %}
+  </nav>
 </div>
 
 {% if task %}
@@ -61,13 +62,13 @@
     <div class="aw-banner-lead">
       <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       <div class="aw-stack-xs">
-        <span class="aw-title-md" style="color:inherit;">任务执行失败（安全提示）</span>
+        <span class="aw-title-md" style="color:inherit;">任务执行失败</span>
         <span class="aw-body-md" style="color:inherit;">{{ task.failure }}</span>
         <span class="aw-body-sm" style="color:inherit;opacity:0.9;">为保障系统安全，内部沙箱及服务端日志不对外展示。</span>
       </div>
     </div>
     {% if task.retryView == 'testdata' %}
-    <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回重新发起</a>
+    <a href="{{ navUrls.testdata }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回造数表单</a>
     {% elif task.retryView == 'reports' %}
     <a href="{{ navUrls.reports }}" class="aw-btn aw-btn--secondary aw-btn--sm">返回周报页面</a>
     {% else %}
@@ -114,7 +115,7 @@
     <svg class="aw-svg aw-svg--lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
   </span>
   <h1 class="aw-title-lg">暂时无法获取任务状态</h1>
-  <p class="aw-body-md">云端服务暂未响应或任务状态暂不可读，请稍后重试或返回工作台。</p>
+  <p class="aw-body-md">无法读取此任务的状态。请稍后重试，或返回工作台重新打开任务。</p>
   <div class="aw-row">
     <a href="{{ navUrls.workbench }}" class="aw-btn aw-btn--primary">返回教师工作台</a>
     <a href="{{ navUrls.scheduled }}" class="aw-btn aw-btn--secondary">查看定时周报</a>

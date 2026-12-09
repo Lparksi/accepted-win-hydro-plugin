@@ -28,7 +28,7 @@ export function signature(key: Buffer, timestamp: string, body: string, task?: {
 }
 
 export async function request(
-  config: Connection, method: 'POST' | 'GET', path: string, body = '', task = false,
+  config: Connection, method: 'POST' | 'GET', path: string, body = '', task = false, timeoutMs = 5000,
 ) {
   const url = new URL(path, config.apiBase);
   const timestamp = Date.now().toString();
@@ -38,7 +38,7 @@ export async function request(
     method,
     ...(method === 'POST' ? { body } : {}),
     redirect: 'error',
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: {
       'Content-Type': 'application/json',
       'X-Accepted-Site-Key': config.siteKey,

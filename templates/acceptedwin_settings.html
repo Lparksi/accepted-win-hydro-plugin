@@ -2,6 +2,7 @@
 {% block content %}
 {% include "partials/acceptedwin_styles.html" %}
 <div class="aw-root" data-aw-page="settings">
+  <a href="#aw-content" class="aw-skip-link">跳到站点配置</a>
   <header class="aw-shell-header">
     <div class="aw-shell-top">
       <div class="aw-brand-group">
@@ -13,12 +14,12 @@
       </div>
       <div class="aw-role-group">
         <span class="aw-role-name">{{ adminName }}</span>
-        <span class="aw-role-pill">Site Admin</span>
+        <span class="aw-role-pill">站点管理员</span>
       </div>
     </div>
   </header>
 
-  <main class="aw-main">
+  <main id="aw-content" class="aw-main" tabindex="-1">
     <div class="aw-page-head">
       <div class="aw-page-head-text">
         <h1 class="aw-headline-md">Accepted.win 站点级插件配置</h1>
@@ -53,7 +54,7 @@
       {% if updatedAt %}<span class="aw-mono-sm aw-tabular">{{ updatedAt }}</span>{% endif %}
     </div>
 
-    <form method="post" class="aw-grid-12" novalidate data-aw-settings-form>
+    <form method="post" class="aw-grid-12" novalidate data-aw-settings-form data-aw-submit-lock>
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
 
       <section class="aw-col-7 aw-card">
@@ -68,12 +69,14 @@
             required
             placeholder="https://api.accepted.win"
             value="{{ apiBase }}"
+            aria-describedby="aw-settings-apiBase-help"
+            {% if errors.apiBase %}aria-invalid="true"{% endif %}
             class="aw-input{% if errors.apiBase %} is-invalid{% endif %}"
           >
           {% if errors.apiBase %}
-          <span class="aw-field-error">{{ errors.apiBase }}</span>
+          <span id="aw-settings-apiBase-help" class="aw-field-error">{{ errors.apiBase }}</span>
           {% else %}
-          <span class="aw-body-sm">仅填写协议与主机（Origin），例如 https://api.accepted.win，不要包含路径或尾部斜杠。</span>
+          <span id="aw-settings-apiBase-help" class="aw-body-sm">仅填写协议与主机（Origin），例如 https://api.accepted.win，不要包含路径或尾部斜杠。</span>
           {% endif %}
         </div>
 
@@ -87,10 +90,14 @@
             maxlength="128"
             placeholder="site_hydro_example"
             value="{{ siteKey }}"
+            aria-describedby="aw-settings-siteKey-help"
+            {% if errors.siteKey %}aria-invalid="true"{% endif %}
             class="aw-input{% if errors.siteKey %} is-invalid{% endif %}"
           >
           {% if errors.siteKey %}
-          <span class="aw-field-error">{{ errors.siteKey }}</span>
+          <span id="aw-settings-siteKey-help" class="aw-field-error">{{ errors.siteKey }}</span>
+          {% else %}
+          <span id="aw-settings-siteKey-help" class="aw-body-sm">填写服务端为当前站点签发的标识，不是域名或 HydroOJ 域 ID。</span>
           {% endif %}
         </div>
 
@@ -116,26 +123,23 @@
             autocomplete="new-password"
             placeholder="{% if hasSecret %}留空表示保留原密钥；输入新值将覆盖{% else %}请输入云端签发的 32 字节 Base64 签名密钥{% endif %}"
             {% if not hasSecret %}required{% endif %}
+            aria-describedby="aw-settings-secretKey-help"
+            {% if errors.secretKey %}aria-invalid="true"{% endif %}
             class="aw-input{% if errors.secretKey %} is-invalid{% endif %}"
           >
           {% if errors.secretKey %}
-          <span class="aw-field-error">{{ errors.secretKey }}</span>
+          <span id="aw-settings-secretKey-help" class="aw-field-error">{{ errors.secretKey }}</span>
           {% else %}
-          <span class="aw-body-sm">系统不回显已保存的密钥内容（包括尾缀），仅更新其他字段时请保持此框为空。</span>
+          <span id="aw-settings-secretKey-help" class="aw-body-sm">系统不回显已保存的密钥内容（包括尾缀），仅更新其他字段时请保持此框为空。</span>
           {% endif %}
-        </div>
-
-        <div class="aw-divider aw-row-between">
-          <span class="aw-body-sm">保存后立即对已启用域的评测上报与教研任务生效。</span>
-          <button type="submit" class="aw-btn aw-btn--primary">保存站点配置</button>
         </div>
       </section>
 
       <section class="aw-col-5 aw-card">
         <div class="aw-row-between">
           <label for="aw-domains" class="aw-title-md">已启用域 ID 列表</label>
-          <span id="aw-domain-pill" class="aw-badge {% if isPaused %}aw-badge--warning{% else %}aw-badge--success{% endif %}">
-            {% if isPaused %}已暂停{% else %}运行中{% endif %}
+          <span id="aw-domain-pill" class="aw-badge {% if errorMessage %}aw-badge--neutral{% elif isPaused %}aw-badge--warning{% else %}aw-badge--success{% endif %}">
+            {% if errorMessage %}更改未保存{% elif isPaused %}已暂停{% else %}已启用{% endif %}
           </span>
         </div>
 
@@ -145,16 +149,17 @@
             name="domains"
             rows="6"
             placeholder="每行输入一个 HydroOJ 域 ID，例如：&#10;system"
+            aria-describedby="aw-settings-domains-help"
+            {% if errors.domains %}aria-invalid="true"{% endif %}
             class="aw-textarea{% if errors.domains %} is-invalid{% endif %}"
           >{{ domains }}</textarea>
           {% if errors.domains %}
-          <span class="aw-field-error">{{ errors.domains }}</span>
+          <span id="aw-settings-domains-help" class="aw-field-error">{{ errors.domains }}</span>
+          {% else %}
+          <p id="aw-settings-domains-help" class="aw-body-sm">每行填写一个 HydroOJ 域 ID（无需斜杠）。保存空列表将暂停本实例的评测上报与教师任务服务。</p>
           {% endif %}
         </div>
-
-        <p class="aw-body-sm">
-          每行填写一个 HydroOJ 域 ID（无需斜杠）。若列表留空，将暂停本实例的评测上报与教师任务服务。
-        </p>
+        <p class="aw-body-sm aw-hidden" id="aw-domain-change" role="status"></p>
 
         {% if teacherUrl %}
         <a href="{{ teacherUrl }}" class="aw-btn aw-btn--subtle aw-btn--full">
@@ -163,24 +168,13 @@
         </a>
         {% endif %}
       </section>
+      <div class="aw-card aw-card--compact aw-settings-actions aw-row-between">
+        <span class="aw-body-sm">保存后立即对已启用域的评测上报与教研任务生效。</span>
+        <button type="submit" class="aw-btn aw-btn--primary" data-aw-loading-text="正在保存…">保存站点配置</button>
+      </div>
     </form>
   </main>
 </div>
 
-<script>
-(function () {
-  var domainsEl = document.getElementById('aw-domains');
-  var pillEl = document.getElementById('aw-domain-pill');
-  var pausedEl = document.getElementById('aw-paused-banner');
-  if (!domainsEl || !pillEl) return;
-  domainsEl.addEventListener('input', function () {
-    var empty = domainsEl.value.trim() === '';
-    pillEl.textContent = empty ? '已暂停' : '运行中';
-    pillEl.className = 'aw-badge ' + (empty ? 'aw-badge--warning' : 'aw-badge--success');
-    if (pausedEl && !document.querySelector('[data-aw-banner="error"]')) {
-      pausedEl.classList.toggle('aw-hidden', !empty);
-    }
-  });
-})();
-</script>
+{% include "partials/acceptedwin_interactions.html" %}
 {% endblock %}

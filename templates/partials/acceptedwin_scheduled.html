@@ -2,7 +2,7 @@
   <div class="aw-page-head-text">
     <h1 class="aw-headline-md">当前已启用域定时周报（最近 20 条）</h1>
     <p class="aw-body-md">
-      仅包含当前域（{{ domainId }}）定时自动生成的周报，本域已授权教师均可查看与受保护下载。手动触发的周报将作为独立个人任务创建，仅发起人可见，不会插入此列表。
+      只显示当前域（{{ domainId }}）最近 20 条定时周报。本域授权教师可查看，完成后可下载；手动周报只在发起人的个人记录显示。
     </p>
   </div>
   <div class="aw-row">
@@ -57,7 +57,7 @@
         </td>
         <td>
           <div class="aw-stack-xs">
-            <span class="aw-body-md" style="color:var(--aw-on-surface);">每周日 00:00（已配置时区）</span>
+            <span class="aw-body-md" style="color:var(--aw-on-surface);">定时排期 · 以服务端时区为准</span>
             <span class="aw-body-sm">本域授权教师均可查看与下载</span>
           </div>
         </td>
@@ -81,7 +81,7 @@
               <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
               <input type="hidden" name="taskId" value="{{ report.id }}">
               <input type="hidden" name="fromView" value="scheduled">
-              <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">受保护下载 PNG</button>
+              <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">下载周报 PNG</button>
             </form>
             {% endif %}
           </div>
@@ -108,7 +108,7 @@
       {% endif %}
     </div>
     <span class="aw-title-md">{{ domainName }} · 定时周报（第 {{ loop.index }} 条）</span>
-    <span class="aw-body-sm aw-tabular">每周日 00:00（已配置时区）· {{ report.createdAt }}</span>
+    <span class="aw-body-sm aw-tabular">定时排期 · 以服务端时区为准· {{ report.createdAt }}</span>
     <span class="aw-body-sm">本域已授权教师均可查看与受保护下载</span>
     {% if report.failure %}
     <div class="aw-safe-error">安全提示：{{ report.failure }}</div>
@@ -120,7 +120,7 @@
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="taskId" value="{{ report.id }}">
         <input type="hidden" name="fromView" value="scheduled">
-        <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">受保护下载</button>
+        <button type="submit" name="action" value="download" class="aw-btn aw-btn--primary aw-btn--sm">下载 PNG</button>
       </form>
     </div>
     {% else %}
@@ -136,7 +136,7 @@
   </span>
   <h2 class="aw-title-lg">当前启用域暂无定时周报记录</h2>
   <p class="aw-body-md" style="max-width:480px;">
-    系统将在已启用状态下于每周日 00:00（已配置时区）自动生成周报；本域授权教师均可在此查看与下载。如需立即导出，可点击「发起手动周报任务」（仅发起人可见）。
+    服务端启用定时周报后，会按服务器设定的时区自动生成；完成后，本域授权教师可以在此下载。如需立即导出，可点击「发起手动周报任务」（仅发起人可见）。
   </p>
 </section>
 {% endif %}

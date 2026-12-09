@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
+import { checkoutInput, getBillingOffer, startTestCheckout, type OfferResult } from './billing';
 import {
   buildTaskDisplay,
   formatClockTime,
@@ -90,6 +91,7 @@ export function apply(ctx: Context) {
   const loadConfig = () => configStore().findOne<Config>({ _id: 'site' });
   const settingsRoute = 'acceptedwin_settings';
   const teacherRoute = 'acceptedwin_teacher';
+  const billingRoute = 'acceptedwin_billing';
 
   function csrf(page: Page, check = false) {
     if (check && (!page.session.acceptedWinCsrf || page.args.acceptedWinCsrf !== page.session.acceptedWinCsrf)) {
@@ -198,6 +200,74 @@ export function apply(ctx: Context) {
         },
       }, { upsert: true });
       this.response.redirect = this.url(settingsRoute, { query: { saved: '1' } });
+    }
+  }
+
+  class Billing extends Handler {
+    prepare() {
+      this.checkPriv(PRIV.PRIV_EDIT_SYSTEM);
+    }
+
+    render(result: OfferResult, requestId: string = randomUUID(), errorMessage = '') {
+      this.response.template = 'acceptedwin_billing.html';
+      this.response.body = {
+        acceptedWinCsrf: csrf(this),
+        state: result.kind,
+        offer: result.kind === 'available' ? result.offer : null,
+        requestId,
+        settingsUrl: this.url(settingsRoute),
+        errorMessage,
+      };
+    }
+
+    async get() {
+      const config = await loadConfig();
+      this.render(config?.secretKey ? await getBillingOffer(config) : { kind: 'disabled' });
+    }
+
+    async post() {
+      csrf(this, true);
+      const config = await loadConfig();
+      if (!config?.secretKey) {
+        this.response.status = 503;
+        this.render({ kind: 'disabled' });
+        return;
+      }
+
+      const input = checkoutInput(this.args);
+      if (!input) {
+        this.response.status = 400;
+        this.render(await getBillingOffer(config), randomUUID(), '无法读取这次申请，请核对当前测试额度包后重试。');
+        return;
+      }
+      const result = await startTestCheckout(config, input);
+      if (result.kind === 'redirect') {
+        this.response.redirect = result.url;
+        return;
+      }
+      if (result.kind === 'disabled') {
+        this.response.status = 503;
+        this.render({ kind: 'disabled' });
+        return;
+      }
+      const latest = await getBillingOffer(config);
+      if (result.kind === 'changed') {
+        this.response.status = 409;
+        this.render(latest, randomUUID(), '测试额度包已更新，请核对新金额和额度后再继续。');
+        return;
+      }
+      if (result.kind === 'closed') {
+        this.response.status = 409;
+        this.render(latest, randomUUID(), '这次结账已结束。请先确认是否已付款，不要重复付款。');
+        return;
+      }
+      this.response.status = 503;
+      if (latest.kind === 'available' && (latest.offer.unitAmount !== input.unitAmount
+        || latest.offer.credits !== input.credits)) {
+        this.render(latest, randomUUID(), '测试额度包已更新，请核对新金额和额度后再继续。');
+        return;
+      }
+      this.render(latest, input.requestId, '暂时无法打开 Stripe 测试结账，请稍后重试。');
     }
   }
 
@@ -513,6 +583,8 @@ export function apply(ctx: Context) {
 
   ctx.Route(settingsRoute, '/manage/acceptedwin', Settings);
   ctx.injectUI('ControlPanel', settingsRoute);
+  ctx.Route(billingRoute, '/manage/acceptedwin/billing', Billing);
+  ctx.injectUI('ControlPanel', billingRoute);
   ctx.Route(teacherRoute, '/acceptedwin', Teacher);
   ctx.injectUI('DomainManage', teacherRoute, { family: 'Properties', icon: 'info' }, PERM.PERM_EDIT_DOMAIN);
 

@@ -37,10 +37,14 @@
             maxlength="128"
             placeholder="例如：1000 或 P1042"
             value="{{ problemId }}"
+            aria-describedby="aw-td-pid-help"
+            {% if fieldErrors and fieldErrors.problemId %}aria-invalid="true"{% endif %}
             class="aw-input{% if fieldErrors and fieldErrors.problemId %} is-invalid{% endif %}"
           >
           {% if fieldErrors and fieldErrors.problemId %}
-          <span class="aw-field-error">{{ fieldErrors.problemId }}</span>
+          <span id="aw-td-pid-help" class="aw-field-error">{{ fieldErrors.problemId }}</span>
+          {% else %}
+          <span id="aw-td-pid-help" class="aw-body-sm">填写题目页的编号；不确定时优先使用 Hydro 内部数字编号。</span>
           {% endif %}
         </div>
       </div>
@@ -48,7 +52,7 @@
       <div class="aw-field">
         <div class="aw-row-between">
           <label for="aw-td-constraints" class="aw-label">数据范围与出题约束（教师输入）</label>
-          <span id="aw-td-bytes" class="aw-mono-sm aw-body-sm">0 / 12000 字节</span>
+          <span id="aw-td-bytes" class="aw-mono-sm aw-body-sm aw-hidden">上限 12,000 字节</span>
         </div>
         <textarea
           id="aw-td-constraints"
@@ -57,12 +61,14 @@
           required
           maxlength="12000"
           placeholder="仅填写本题所需的输入输出格式、数据范围及边界构造约束（不自动读取或传输题面与源码）"
+          aria-describedby="aw-td-constraints-help aw-td-bytes"
+          {% if fieldErrors and fieldErrors.constraints %}aria-invalid="true"{% endif %}
           class="aw-textarea{% if fieldErrors and fieldErrors.constraints %} is-invalid{% endif %}"
         >{{ constraints }}</textarea>
         {% if fieldErrors and fieldErrors.constraints %}
-        <span class="aw-field-error">{{ fieldErrors.constraints }}</span>
+        <span id="aw-td-constraints-help" class="aw-field-error">{{ fieldErrors.constraints }}</span>
         {% else %}
-        <span class="aw-body-sm">插件仅提交您填写的题号与约束，不自动上传题面、提交源码或现有测试数据。</span>
+        <span id="aw-td-constraints-help" class="aw-body-sm">上限 12,000 字节。插件仅提交您填写的题号与约束，不自动上传题面、提交源码或现有测试数据。</span>
         {% endif %}
       </div>
 
@@ -73,7 +79,7 @@
 
       <button type="submit" name="action" value="testdata" class="aw-btn aw-btn--primary aw-btn--full" data-aw-loading-text="正在提交造数任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span>生成 20 组测试数据 ZIP</span>
+        <span>提交造数任务</span>
       </button>
     </form>
   </section>
@@ -106,7 +112,7 @@
     </div>
 
     <p class="aw-body-sm">
-      下载后请在 HydroOJ 题目页面进入「测试数据管理 → 上传压缩包」完成手动导入。手动任务产物仅归属发起人可见。
+      下载后请在 HydroOJ 题目页面进入「测试数据管理 → 上传压缩包」完成手动导入。手动任务产物仅发起人可见。
     </p>
 
     {% if latestCompletedTestdata %}

@@ -1,0 +1,110 @@
+<script>
+(function () {
+  var root = document.querySelector('.aw-root[data-aw-page]');
+  if (!root) return;
+
+  var chips = root.querySelectorAll('[data-aw-filter]');
+  var filterBar = root.querySelector('[data-aw-filters]');
+  var items = root.querySelectorAll('[data-aw-filter-item]');
+  var empty = root.querySelector('#aw-filter-empty');
+  var announcement = root.querySelector('[data-aw-filter-status]');
+  if (items.length && filterBar) {
+    filterBar.classList.remove('aw-hidden');
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var target = chip.getAttribute('data-aw-filter');
+        chips.forEach(function (other) {
+          var active = other === chip;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', String(active));
+        });
+        var visible = 0;
+        items.forEach(function (item) {
+          var match = target === 'all' || item.getAttribute('data-aw-filter-item') === target;
+          item.hidden = !match;
+          // Workbench renders separate desktop and mobile rows, only one of each pair is visible.
+          if (match && item.getClientRects().length > 0) visible += 1;
+        });
+        if (empty) empty.classList.toggle('aw-hidden', visible > 0);
+        if (announcement) announcement.textContent = visible + ' 条匹配记录';
+      });
+    });
+  }
+
+  var constraints = root.querySelector('#aw-td-constraints');
+  var count = root.querySelector('#aw-td-bytes');
+  if (constraints && count && typeof TextEncoder !== 'undefined') {
+    var encoder = new TextEncoder();
+    var updateBytes = function () {
+      var length = encoder.encode(constraints.value.trim()).length;
+      count.textContent = length.toLocaleString('zh-CN') + ' / 12,000 字节';
+      count.classList.toggle('aw-count-limit', length > 12000);
+      constraints.setCustomValidity(length > 12000 ? '数据约束超过 12,000 字节，请精简后再提交。' : '');
+      if (length > 12000) constraints.setAttribute('aria-invalid', 'true');
+      else constraints.removeAttribute('aria-invalid');
+    };
+    var serverInvalid = constraints.hasAttribute('aria-invalid');
+    updateBytes();
+    if (serverInvalid) constraints.setAttribute('aria-invalid', 'true');
+    count.classList.remove('aw-hidden');
+    constraints.addEventListener('input', updateBytes);
+  }
+
+  var domains = root.querySelector('#aw-domains');
+  var scopeChange = root.querySelector('#aw-domain-change');
+  if (domains && scopeChange) {
+    var savedScope = domains.value;
+    var isPaused = root.querySelector('#aw-domain-pill').classList.contains('aw-badge--warning');
+    var updateScope = function () {
+      var changed = domains.value !== savedScope;
+      scopeChange.classList.toggle('aw-hidden', !changed);
+      scopeChange.textContent = !changed ? '' : domains.value.trim() === ''
+        ? '域列表为空，保存后将暂停此站点的评测上报和教师任务。'
+        : isPaused ? '保存后将启用这些域。' : '保存后将更新启用域列表。';
+    };
+    domains.addEventListener('input', updateScope);
+    updateScope();
+  }
+
+  root.querySelectorAll('form[data-aw-submit-lock]').forEach(function (form) {
+    var locked = false;
+    var submitter, submitValue, label, originalText;
+    function reset() {
+      if (!locked) return;
+      locked = false;
+      form.removeAttribute('aria-busy');
+      if (submitter) submitter.disabled = false;
+      if (submitValue) submitValue.remove();
+      if (label && originalText !== undefined) label.textContent = originalText;
+      submitter = submitValue = label = originalText = undefined;
+    }
+    window.addEventListener('pageshow', function (event) { if (event.persisted) reset(); });
+    form.addEventListener('submit', function (event) {
+      if (locked) {
+        event.preventDefault();
+        return;
+      }
+      if (event.defaultPrevented) return;
+      submitter = event.submitter || form.querySelector('button[type="submit"]');
+      if (submitter && submitter.name) {
+        // Disabled controls are omitted from form data; preserve Hydro's named submit action.
+        submitValue = document.createElement('input');
+        submitValue.type = 'hidden';
+        submitValue.name = submitter.name;
+        submitValue.value = submitter.value;
+        form.appendChild(submitValue);
+      }
+      locked = true;
+      form.setAttribute('aria-busy', 'true');
+      if (!submitter) return;
+      submitter.disabled = true;
+      var loading = submitter.getAttribute('data-aw-loading-text');
+      if (loading) {
+        label = submitter.querySelector('span:last-child') || submitter;
+        originalText = label.textContent;
+        label.textContent = loading;
+      }
+    });
+  });
+})();
+</script>

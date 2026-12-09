@@ -37,12 +37,13 @@
 
 {% if combinedReports and combinedReports.length %}
 <div class="aw-row-between">
-  <div class="aw-filter-bar" role="group" aria-label="周报状态筛选">
-    <button type="button" class="aw-chip is-active" data-aw-filter="all">全部记录 ({{ reportCounts.total }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="completed">已完成 ({{ reportCounts.completed }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="active">生成中 ({{ reportCounts.active }})</button>
-    <button type="button" class="aw-chip" data-aw-filter="failed">生成失败 ({{ reportCounts.failed }})</button>
+  <div class="aw-filter-bar aw-hidden" data-aw-filters role="group" aria-label="周报状态筛选">
+    <button type="button" class="aw-chip is-active" data-aw-filter="all" aria-pressed="true">全部记录 ({{ reportCounts.total }})</button>
+    <button type="button" class="aw-chip" data-aw-filter="completed" aria-pressed="false">已完成 ({{ reportCounts.completed }})</button>
+    <button type="button" class="aw-chip" data-aw-filter="active" aria-pressed="false">生成中 ({{ reportCounts.active }})</button>
+    <button type="button" class="aw-chip" data-aw-filter="failed" aria-pressed="false">生成失败 ({{ reportCounts.failed }})</button>
   </div>
+  <span class="aw-sr-only" role="status" data-aw-filter-status></span>
   <span class="aw-mono-sm aw-body-sm">上次刷新：{{ refreshedAt }}</span>
 </div>
 
@@ -124,7 +125,7 @@
         <div class="aw-stack-xs">
           <span class="aw-label-sm" style="color:var(--aw-primary);">班级汇总 · 脱敏评测聚合</span>
           <h3 class="aw-title-lg">{{ domainName }}</h3>
-          <span class="aw-mono-sm aw-body-sm">域 ID：{{ domainId }} · 每周日 00:00 定时排期</span>
+          <span class="aw-mono-sm aw-body-sm">域 ID：{{ domainId }} · 定时周报由服务端排期</span>
         </div>
         <span class="aw-icon-box aw-icon-box--primary" aria-hidden="true">
           <svg class="aw-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -134,7 +135,7 @@
       <div class="aw-grid-3">
         <div class="aw-kpi">
           <span class="aw-body-sm">定时周报</span>
-          <span class="aw-kpi-val">{{ scheduledCounts.total }} 份</span>
+          <span class="aw-kpi-val">{% if scheduledUnavailable %}暂不可用{% else %}{{ scheduledCounts.total }} 份{% endif %}</span>
         </div>
         <div class="aw-kpi">
           <span class="aw-body-sm">个人手动</span>
@@ -182,9 +183,9 @@
   <span class="aw-empty-icon" aria-hidden="true">
     <svg class="aw-svg aw-svg--xl" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
   </span>
-  <h2 class="aw-title-lg">当前授权域暂无定时排期或历史周报</h2>
+  <h2 class="aw-title-lg">{% if scheduledUnavailable %}暂时无法查询定时周报{% else %}当前授权域暂无历史周报{% endif %}</h2>
   <p class="aw-body-md" style="max-width:460px;">
-    当前域（{{ domainId }}）尚无已生成的定时周报，您也没有个人手动周报记录。您可以立即手动生成首份本周学情周报 PNG（仅发起人可见）。
+    {% if scheduledUnavailable %}目前没有个人手动周报，定时记录请稍后刷新。{% else %}当前域尚无定时周报，您也没有个人手动周报。{% endif %}可以手动生成本周学情周报 PNG（仅发起人可见）。
   </p>
   <form method="post" action="{{ postUrl }}" data-aw-submit-lock>
     <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">

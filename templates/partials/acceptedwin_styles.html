@@ -898,6 +898,64 @@
   display: block;
 }
 
+/* Shared interaction affordances, using the original Stitch tokens. */
+.aw-root .aw-skip-link,
+.aw-root .aw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.aw-root .aw-skip-link:focus {
+  position: static;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  margin: 8px;
+  padding: 8px 12px;
+  clip-path: none;
+  color: var(--aw-primary);
+  background: var(--aw-surface-lowest);
+}
+
+.aw-root .aw-btn:focus-visible,
+.aw-root .aw-chip:focus-visible,
+.aw-root .aw-link:focus-visible,
+.aw-root .aw-subnav-link:focus-visible {
+  outline: 2px solid var(--aw-primary);
+  outline-offset: 3px;
+}
+
+.aw-root .aw-btn:disabled {
+  cursor: wait;
+}
+
+.aw-root .aw-settings-actions {
+  grid-column: 1 / -1;
+  flex-direction: row;
+}
+
+.aw-root .aw-count-limit {
+  color: var(--aw-error);
+}
+
+.aw-root [data-aw-filter-item][hidden] {
+  display: none !important;
+}
+
+.aw-root .aw-main,
+.aw-root .aw-card,
+.aw-root .aw-table-wrap,
+.aw-root .aw-tabular {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Responsive Breakpoints (Tablet & 390px Mobile) */
 @media (max-width: 960px) {
   .aw-root .aw-grid-12 {
@@ -935,13 +993,14 @@
   }
 
   .aw-root .aw-subnav-inner {
-    padding: 0 12px;
-    gap: 12px;
-    justify-content: space-between;
+    padding: 4px 12px;
+    gap: 8px 12px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 
   .aw-root .aw-subnav-link {
-    height: 40px;
+    height: 44px;
     font-size: 12px;
     gap: 4px;
   }

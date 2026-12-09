@@ -1,0 +1,61 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "partials/acceptedwin_styles.html" %}
+<div class="aw-root" data-aw-page="billing">
+  <header class="aw-shell-header">
+    <div class="aw-shell-top">
+      <div class="aw-brand-group">
+        <span class="aw-brand-name">Accepted.win</span>
+        <span class="aw-domain-chip aw-domain-chip--admin">站点管理</span>
+      </div>
+      <span class="aw-role-pill">测试模式</span>
+    </div>
+  </header>
+  <section class="aw-main" aria-labelledby="aw-billing-title">
+    <div class="aw-page-head">
+      <div class="aw-page-head-text">
+        <h1 id="aw-billing-title" class="aw-headline-md">测试额度</h1>
+        <p class="aw-body-md">站点管理员可预览 Stripe 结账，并验证本站的额度入账。测试不会收取真实费用。</p>
+      </div>
+      <a href="{{ settingsUrl }}" class="aw-btn aw-btn--subtle">返回站点设置</a>
+    </div>
+
+    {% if errorMessage %}
+    <div class="aw-banner aw-banner--warning" role="alert">{{ errorMessage }}</div>
+    {% endif %}
+
+    {% if state == 'available' %}
+    <section class="aw-card" aria-labelledby="aw-offer-title">
+      <h2 id="aw-offer-title" class="aw-title-md">单次测试额度包</h2>
+      <dl>
+        <dt class="aw-body-sm">模拟付款金额</dt>
+        <dd class="aw-title-md aw-tabular">{{ offer.displayAmount }}</dd>
+        <dt class="aw-body-sm">本站可获得的测试额度</dt>
+        <dd class="aw-title-md aw-tabular">{{ offer.credits }} 额度</dd>
+      </dl>
+      <p id="aw-billing-note" class="aw-body-sm">接下来将进入 Stripe 的测试付款页。请只使用测试卡；返回页面不代表已经到账，额度以服务器收到 Stripe 的付款确认后为准。</p>
+      <form method="post">
+        <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+        <input type="hidden" name="requestId" value="{{ requestId }}">
+        <input type="hidden" name="currency" value="{{ offer.currency }}">
+        <input type="hidden" name="unitAmount" value="{{ offer.unitAmount }}">
+        <input type="hidden" name="credits" value="{{ offer.credits }}">
+        <div class="aw-divider">
+          <button type="submit" class="aw-btn aw-btn--primary" aria-describedby="aw-billing-note">前往 Stripe 测试结账</button>
+        </div>
+      </form>
+    </section>
+    {% else %}
+    <section class="aw-card" aria-labelledby="aw-offer-title">
+      {% if state == 'disabled' %}
+      <h2 id="aw-offer-title" class="aw-title-md">本站尚未启用测试付款</h2>
+      <p class="aw-body-md">请先配置站点连接，并由 Accepted.win 服务方启用 Stripe 测试额度包。</p>
+      {% else %}
+      <h2 id="aw-offer-title" class="aw-title-md">暂时无法查看测试额度包</h2>
+      <p class="aw-body-md">请稍候刷新此页面；如果问题持续，请检查站点连接设置或联系服务方。</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
