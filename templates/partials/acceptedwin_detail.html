@@ -11,7 +11,7 @@
 </div>
 
 {% if task %}
-<section class="aw-card" aria-label="任务详情" data-aw-task-status="{{ task.status }}" data-aw-task-source="{{ task.source }}">
+<section data-aw-poll-region data-aw-refresh="?taskId={{ task.id }}&amp;from={{ fromView }}" class="aw-card" aria-label="任务详情" data-aw-task-status="{{ task.status }}" data-aw-task-source="{{ task.source }}">
   <div class="aw-row-start-between">
     <div class="aw-stack-xs" style="min-width:0;flex:1 1 280px;">
       <div class="aw-row">

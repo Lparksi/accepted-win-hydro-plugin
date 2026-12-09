@@ -1,4 +1,8 @@
 <style>
+@font-face{font-family:"AW Noto Sans SC";src:url("/acceptedwin/noto-sans-sc.woff2") format("woff2");font-display:swap;font-weight:400 700}
+@font-face{font-family:"AW Space Grotesk";src:url("/acceptedwin/space-grotesk.woff2") format("woff2");font-display:swap;font-weight:500 700}
+@font-face{font-family:"AW JetBrains Mono";src:url("/acceptedwin/jetbrains-mono.woff2") format("woff2");font-display:swap;font-weight:400 500}
+
 .aw-root {
   --aw-primary: #003A3E;
   --aw-on-primary: #FFFFFF;
@@ -20,7 +24,7 @@
   --aw-on-warning: #FFFFFF;
   --aw-warning-container: #FEF3C7;
   --aw-on-warning-container: #78350F;
-  --aw-surface: #F8FAF9;
+  --aw-surface: #F7F9F9;
   --aw-surface-lowest: #FFFFFF;
   --aw-surface-low: #F2F4F4;
   --aw-surface-container: #EDEEEE;
@@ -28,14 +32,14 @@
   --aw-on-surface: #191C1C;
   --aw-on-surface-variant: #404849;
   --aw-outline: #707979;
-  --aw-outline-variant: #BFC8C9;
+  --aw-outline-variant: #E3E9EA;
   --aw-radius-sm: 6px;
   --aw-radius: 8px;
   --aw-radius-md: 12px;
   --aw-radius-full: 9999px;
-  --aw-font-headline: "Space Grotesk", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --aw-font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --aw-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --aw-font-headline: "AW Space Grotesk","Space Grotesk", "AW Noto Sans SC","Noto Sans SC","Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --aw-font-sans: "AW Noto Sans SC","Noto Sans SC","Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --aw-font-mono: "AW JetBrains Mono","JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   box-sizing: border-box;
   width: 100%;
@@ -1052,4 +1056,22 @@
     width: 100%;
   }
 }
+
+.aw-root{font-variant-numeric:tabular-nums}
+.aw-root .aw-headline-md{font-family:var(--aw-font-headline);font-size:clamp(25px,2.6vw,36px);line-height:1.25;letter-spacing:-.025em}
+.aw-root .aw-title-md,.aw-root .aw-title-lg{font-family:var(--aw-font-headline)}
+.aw-root .aw-table td,.aw-root .aw-table th{vertical-align:middle}
+.aw-root .aw-role-group,.aw-root .aw-brand-group{flex-wrap:wrap}
+.aw-root .aw-table .aw-badge{white-space:nowrap}
+.aw-root .aw-card{background:#fff;border:1px solid #e3e9ea;border-radius:16px;box-shadow:0 4px 18px #143c3e08}
+.aw-root .aw-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.aw-root .aw-plan{padding:22px;gap:12px}.aw-root .aw-featured{border:2px solid #19796e}
+.aw-root .aw-price{font:600 clamp(21px,2.6vw,36px)/1.15 var(--aw-font-headline);color:var(--aw-primary)}
+.aw-root .aw-balance,.aw-root .aw-quota-strip{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 30px;border-radius:17px;background:#e4f1eb}
+.aw-root .aw-balance{background:linear-gradient(115deg,#003a3e,#115d60);color:white;justify-content:flex-start;gap:12%}
+.aw-root .aw-balance strong{font:600 54px/1.1 var(--aw-font-headline);display:block;margin:8px 0}
+.aw-root .aw-balance b{background:#ffffff26;border-radius:20px;padding:3px 10px}
+.aw-root .aw-cost,.aw-root .aw-empty-note{font-size:14px;color:#526b67;margin:8px 0}
+.aw-root .aw-main h2{line-height:1.4}.aw-root .aw-plan form{margin-top:auto}
+@media(max-width:760px){.aw-root .aw-plans{grid-template-columns:1fr}.aw-root .aw-balance,.aw-root .aw-quota-strip{padding:18px;flex-wrap:wrap}.aw-root .aw-table-wrap{overflow:auto}}
 </style>

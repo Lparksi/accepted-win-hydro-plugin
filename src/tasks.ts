@@ -125,6 +125,17 @@ export function summarizeStatusCounts(items: Array<{ status: string }>) {
   };
 }
 
+export function reportListSummary(scheduled: TaskDisplay[], manual: TaskDisplay[]) {
+  const combinedReports = [...scheduled, ...manual.filter(item => item.taskType === 'weekly-report')]
+    .sort((a,b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+  const scheduledCount = combinedReports.filter(item => item.source === 'scheduled').length;
+  return {
+    combinedReports, scheduledCount, manualReportCount: combinedReports.length - scheduledCount,
+    reportCounts: summarizeStatusCounts(combinedReports),
+    latestCompletedReport: combinedReports.find(item => item.status === 'completed') ?? null,
+  };
+}
+
 export function buildTaskDisplay(
   task: TaskView,
   meta: {
@@ -135,7 +146,7 @@ export function buildTaskDisplay(
     createdAt?: string | undefined;
   },
 ): TaskDisplay {
-  const shortId = task.id.slice(0, 8).toUpperCase();
+  const shortId = (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(task.id) ? task.id.substring(0,8) : task.id).toUpperCase();
   const filterBucket: 'active' | 'completed' | 'failed' = (task.status === 'pending' || task.status === 'running')
     ? 'active'
     : task.status;

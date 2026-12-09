@@ -6,9 +6,8 @@
   <header class="aw-shell-header">
     <div class="aw-shell-top">
       <div class="aw-brand-group">
-        <span class="aw-brand-icon" aria-hidden="true">
-          <svg class="aw-svg" viewBox="0 0 24 24"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        </span>
+
+        {% include "partials/acceptedwin_logo.html" %}
         <span class="aw-brand-name">Accepted.win</span>
         <span class="aw-domain-chip aw-domain-chip--admin">站点管理后台</span>
       </div>
@@ -20,12 +19,15 @@
   </header>
 
   <main id="aw-content" class="aw-main" tabindex="-1">
+
     <div class="aw-page-head">
       <div class="aw-page-head-text">
         <h1 class="aw-headline-md">Accepted.win 站点级插件配置</h1>
         <p class="aw-body-md">仅站点管理员可见。配置 HTTPS API 接入点、站点密钥与允许使用插件的 HydroOJ 域 ID 列表。</p>
       </div>
     </div>
+
+    <section class="aw-quota-strip"><div><strong>当前额度概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 额度{% else %}余额暂不可用{% endif %}</p></div><a class="aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点额度 / 充值</a></section>
 
     {% if errorMessage %}
     <div class="aw-banner aw-banner--error" role="alert" data-aw-banner="error">

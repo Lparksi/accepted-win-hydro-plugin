@@ -2,13 +2,14 @@
 <header class="aw-shell-header">
   <div class="aw-shell-top">
     <div class="aw-brand-group">
-      <span class="aw-brand-icon" aria-hidden="true">
-        <svg class="aw-svg" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      </span>
-      <span class="aw-brand-name">Accepted.win</span>
+
+      {% include "partials/acceptedwin_logo.html" %}
+        <span class="aw-brand-name">Accepted.win</span>
       <span class="aw-domain-chip">{{ domainName }}{% if domainName != domainId %} ({{ domainId }}){% endif %}</span>
     </div>
     <div class="aw-role-group">
+      {% if billingUrl %}<a class="aw-link" href="{{ billingUrl }}">站点充值</a>{% endif %}
+      {% if quota and quota.balance is defined %}<span class="aw-role-pill">剩余 {{ quota.balance }} 额度</span>{% endif %}
       <span class="aw-role-name">{{ teacherName }}</span>
       <span class="aw-role-pill">域教师权限</span>
     </div>

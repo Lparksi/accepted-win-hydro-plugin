@@ -144,6 +144,7 @@ test('样式作用域隔离且页面模板符合安全与 MVP 边界', () => {
   const css = styles
     .replace(/^\s*<style>|<\/style>\s*$/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@font-face\s*\{font-family:"AW [^"]+";src:url\("\/acceptedwin\/[^"]+"\)[^}]*\}/g, '')
     .replace(/@media[^{]*\{/g, '');
   const selectors = [...css.matchAll(/(?:^|[{}])\s*([^{}]+?)\s*\{/g)]
     .map(m => m[1].trim())

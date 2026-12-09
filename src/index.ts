@@ -8,6 +8,7 @@ import {
   matchesTaskScope,
   normalizeTeacherView,
   scheduledReports,
+  reportListSummary,
   summarizeStatusCounts,
   type TaskDisplay,
   taskIdPattern,
@@ -48,7 +49,7 @@ interface RecordSnapshot {
 interface Page {
   args: Fields;
   session: { acceptedWinCsrf?: string };
-  user: { _id: number; uname?: string };
+  user: { _id: number; uname?: string; hasPriv?(priv: number): boolean };
   domain: { _id: string; name?: string };
   response: { body: Fields; template: string; redirect: string; status?: number };
   checkPriv(priv: number): void;
@@ -131,6 +132,7 @@ export function apply(ctx: Context) {
         teacherUrl: params.firstEnabledDomain
           ? this.url(teacherRoute, { domainId: params.firstEnabledDomain })
           : '',
+        billingUrl: this.url(billingRoute),
         adminName: this.user.uname || '站点管理员',
         errors: params.errors ?? {},
         errorMessage: params.errorMessage ?? '',
@@ -150,6 +152,10 @@ export function apply(ctx: Context) {
         updatedAt: formatUtcTime(config?.updatedAt),
         firstEnabledDomain: domainList[0] ?? '',
       });
+      if (config?.secretKey) {
+        const result = await getBillingPage(config);
+        if (result.kind === 'available') this.response.body.balance = result.account.balance;
+      }
     }
 
     async post() {
@@ -269,6 +275,7 @@ export function apply(ctx: Context) {
   class Teacher extends Handler {
     config!: Config;
     domainId!: string;
+    quota: unknown;
 
     async prepare() {
       this.checkPriv(PRIV.PRIV_USER_PROFILE);
@@ -278,6 +285,9 @@ export function apply(ctx: Context) {
       const config = await loadConfig();
       if (!config?.domains.includes(this.domainId)) throw new AccessDeniedError();
       this.config = config;
+      if (this.args.view !== 'scheduled' && !this.args.taskId) {
+        this.quota = await taskQuery(config,'/v1/tasks/quota/'+encodeURIComponent(this.domainId));
+      }
     }
 
     pageUrl(query?: Fields) {
@@ -293,6 +303,8 @@ export function apply(ctx: Context) {
         view,
         domainId: this.domainId,
         domainName,
+        quota: this.quota,
+        billingUrl: this.user.hasPriv?.(PRIV.PRIV_EDIT_SYSTEM) ? this.url(billingRoute) : undefined,
         teacherName: this.user.uname || '域教师',
         refreshedAt: formatClockTime(),
         navUrls: {
@@ -387,18 +399,9 @@ export function apply(ctx: Context) {
           this.loadScheduledList(),
           this.loadRecentManualTasks(12),
         ]);
-        const manualReports = manual.items.filter(item => item.taskType === 'weekly-report');
-        const combinedReports = [...(scheduled ?? []), ...manualReports];
-        const latestCompletedReport = combinedReports.find(item => item.status === 'completed') ?? null;
         return this.render('reports', {
-          scheduled: scheduled ?? [],
           scheduledUnavailable: scheduled === null,
-          manualReports,
-          combinedReports,
-          reportCounts: summarizeStatusCounts(combinedReports),
-          scheduledCounts: summarizeStatusCounts(scheduled ?? []),
-          manualReportCount: manualReports.length,
-          latestCompletedReport,
+          ...reportListSummary(scheduled ?? [], manual.items),
           unavailableCount: manual.unavailableCount,
           ...extra,
         });

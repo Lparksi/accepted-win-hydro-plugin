@@ -3,11 +3,12 @@
   var root = document.querySelector('.aw-root[data-aw-page]');
   if (!root) return;
 
-  var chips = root.querySelectorAll('[data-aw-filter]');
-  var filterBar = root.querySelector('[data-aw-filters]');
-  var items = root.querySelectorAll('[data-aw-filter-item]');
-  var empty = root.querySelector('#aw-filter-empty');
-  var announcement = root.querySelector('[data-aw-filter-status]');
+  function bind(scope) {
+  var chips = scope.querySelectorAll('[data-aw-filter]');
+  var filterBar = scope.querySelector('[data-aw-filters]');
+  var items = scope.querySelectorAll('[data-aw-filter-item]');
+  var empty = scope.querySelector('#aw-filter-empty');
+  var announcement = scope.querySelector('[data-aw-filter-status]');
   if (items.length && filterBar) {
     filterBar.classList.remove('aw-hidden');
     chips.forEach(function (chip) {
@@ -31,8 +32,8 @@
     });
   }
 
-  var constraints = root.querySelector('#aw-td-constraints');
-  var count = root.querySelector('#aw-td-bytes');
+  var constraints = scope.querySelector('#aw-td-constraints');
+  var count = scope.querySelector('#aw-td-bytes');
   if (constraints && count && typeof TextEncoder !== 'undefined') {
     var encoder = new TextEncoder();
     var updateBytes = function () {
@@ -50,11 +51,11 @@
     constraints.addEventListener('input', updateBytes);
   }
 
-  var domains = root.querySelector('#aw-domains');
-  var scopeChange = root.querySelector('#aw-domain-change');
+  var domains = scope.querySelector('#aw-domains');
+  var scopeChange = scope.querySelector('#aw-domain-change');
   if (domains && scopeChange) {
     var savedScope = domains.value;
-    var isPaused = root.querySelector('#aw-domain-pill').classList.contains('aw-badge--warning');
+    var isPaused = scope.querySelector('#aw-domain-pill').classList.contains('aw-badge--warning');
     var updateScope = function () {
       var changed = domains.value !== savedScope;
       scopeChange.classList.toggle('aw-hidden', !changed);
@@ -66,7 +67,7 @@
     updateScope();
   }
 
-  root.querySelectorAll('form[data-aw-submit-lock]').forEach(function (form) {
+  scope.querySelectorAll('form[data-aw-submit-lock]').forEach(function (form) {
     var locked = false;
     var submitter, submitValue, label, originalText;
     function reset() {
@@ -78,7 +79,7 @@
       if (label && originalText !== undefined) label.textContent = originalText;
       submitter = submitValue = label = originalText = undefined;
     }
-    window.addEventListener('pageshow', function (event) { if (event.persisted) reset(); });
+    form.addEventListener('aw-reset-lock', reset);
     form.addEventListener('submit', function (event) {
       if (locked) {
         event.preventDefault();
@@ -106,5 +107,52 @@
       }
     });
   });
+  }
+  bind(root);
+  const regionSelector = '[data-aw-poll-region]';
+  const active = '[data-aw-task-status="pending"],[data-aw-task-status="running"]';
+  let timer, controller, suspended = false;
+  function stop() {
+    clearTimeout(timer);
+    if (controller) controller.abort();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    const region = root.querySelector(regionSelector);
+    if (!suspended && !document.hidden && !controller && region && (region.matches(active) || region.querySelector(active))) {
+      timer = setTimeout(refresh, 6000);
+    }
+  }
+  async function refresh() {
+    const region = root.querySelector(regionSelector);
+    if (!region || controller || suspended || document.hidden) return;
+    controller = new AbortController();
+    const deadline = setTimeout(() => controller?.abort(), 20000);
+    try {
+      const response = await fetch(region.dataset.awRefresh, {cache:'no-store',redirect:'error',signal:controller.signal});
+      if (response.status === 401 || response.status === 403) { suspended=true; return; }
+      if (!response.ok) return;
+      const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+      const next = doc.querySelector(regionSelector);
+      if (!next || doc.querySelector('[data-aw-page]')?.dataset.awPage !== root.dataset.awPage) { suspended=true; return; }
+      if (document.hidden || suspended || controller.signal.aborted) return;
+      const selected = region.querySelector('[data-aw-filter][aria-pressed="true"]')?.dataset.awFilter;
+      const focus = region.contains(document.activeElement) ? document.activeElement : null;
+      const controls = 'a[href],button,input:not([type="hidden"])';
+      const key = node => [node.tagName,node.getAttribute('href'),node.name,node.value,node.dataset.awFilter].join('|');
+      region.replaceWith(next);
+      bind(next);
+      if (selected) [...next.querySelectorAll('[data-aw-filter]')].find(b=>b.dataset.awFilter===selected)?.click();
+      if (focus) {
+        const same = [...next.querySelectorAll(controls)].find(el=>key(el)===key(focus));
+        (same || root.querySelector('#aw-content'))?.focus({preventScroll:true});
+      }
+    } catch { /* Retry transient failures while the page remains visible. */ }
+    finally { clearTimeout(deadline); controller=null; schedule(); }
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden ? stop() : schedule());
+  window.addEventListener('pagehide',()=>{suspended=true;stop();});
+  window.addEventListener('pageshow',()=>{suspended=false;root.querySelectorAll('form[data-aw-submit-lock]').forEach(f=>f.dispatchEvent(new Event('aw-reset-lock')));schedule();});
+  schedule();
 })();
 </script>

@@ -5,6 +5,7 @@
   <header class="aw-shell-header">
     <div class="aw-shell-top">
       <div class="aw-brand-group">
+        {% include "partials/acceptedwin_logo.html" %}
         <span class="aw-brand-name">Accepted.win</span>
         <span class="aw-domain-chip aw-domain-chip--admin">站点管理</span>
       </div>
@@ -25,14 +26,13 @@
     {% endif %}
 
     {% if state == 'available' %}
-    <section class="aw-card" aria-labelledby="aw-offer-title">
-      <h2 id="aw-offer-title" class="aw-title-md">当前余额 · {{ account.balance }} 额度</h2>
-      <p>单次造数 {{ account.costs.testdata_gen }} 额度，单份周报 {{ account.costs.weekly_report }} 额度。</p>
+    <section class="aw-balance"><div><span>站点可用额度</span><strong>{{ account.balance }}</strong><span>剩余额度</span></div><div><b>{% if account.mode == 'test' %}测试模式{% else %}正式模式{% endif %}</b><p>单次造数 {{ account.costs.testdata_gen }} 额度<br>单份周报 {{ account.costs.weekly_report }} 额度</p>任务失败后自动退还本次额度。</div></section>
+    <section aria-labelledby="aw-offer-title"><h2 id="aw-offer-title">选择额度套餐</h2><div class="aw-plans">
       {% for plan in account.plans %}
-      <article class="aw-card">
-        <h3>{{ plan.label }}</h3>
-        <p>{{ plan.displayAmount }} · {{ plan.credits }} 额度</p>
-        <p>可生成 {{ plan.testdataJobs }} 份题目数据，或 {{ plan.weeklyReports }} 份周报。</p>
+      <article class="aw-card aw-plan{% if loop.index == 2 %} aw-featured{% endif %}">
+        <div class="aw-row-between"><h3>{{ plan.label }}</h3>{% if loop.index == 2 %}<span class="aw-role-pill">推荐</span>{% endif %}</div>
+        <strong class="aw-price">{{ plan.displayAmount }}</strong><b>{{ plan.credits }} 额度</b>
+        <p>可生成 {{ plan.testdataJobs }} 份题目数据<br>或 {{ plan.weeklyReports }} 份周报</p>
         {% if account.checkoutEnabled %}
         <form method="post" data-aw-checkout>
           <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
@@ -45,14 +45,13 @@
           <button type="submit" class="aw-btn aw-btn--primary">选择 {{ plan.label }}，前往 Stripe 结账</button>
           <button type="submit" data-aw-resume hidden>继续上次结账</button>
         </form>{% endif %}
-      </article>{% endfor %}
+      </article>{% endfor %}</div>
     </section>
     <section class="aw-card"><h2>额度流水</h2>
-      <ul>{% for row in account.ledger %}<li>{{ row.date }} · {{ row.label }} · {{ row.delta }} 额度 · {{ row.reference }}</li>{% else %}<li>暂无流水</li>{% endfor %}</ul>
+      {% if account.ledger.length %}<div class="aw-table-wrap"><table class="aw-table"><thead><tr><th>时间</th><th>项目</th><th>额度变动</th><th>关联编号</th></tr></thead><tbody>{% for row in account.ledger %}<tr><td>{{ row.date }}</td><td>{{ row.label }}</td><td><span class="aw-badge {% if row.delta > 0 %}aw-badge--success{% else %}aw-badge--warning{% endif %}">{% if row.delta > 0 %}+{% endif %}{{ row.delta }}</span></td><td>{{ row.reference }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="aw-empty-note">暂无流水。任务扣费、退款及充值都会记录在这里。</p>{% endif %}
     </section>
     <section class="aw-card"><h2>订单记录</h2>
-      <ul>{% for order in account.orders %}<li>{{ order.date }} · {{ order.packageId }} · {{ order.amount }} · {{ order.credits }} 额度 · {{ order.status }} · {{ order.id }}
-        {% if order.receipt %}<a href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% endif %}</li>{% else %}<li>暂无订单</li>{% endfor %}</ul>
+      {% if account.orders.length %}<div class="aw-table-wrap"><table class="aw-table"><thead><tr><th>订单</th><th>时间</th><th>金额 / 额度</th><th>状态</th><th>收据</th></tr></thead><tbody>{% for order in account.orders %}<tr><td>{{ order.packageId }}<br>{{ order.id }}</td><td>{{ order.date }}</td><td>{{ order.amount }} / {{ order.credits }}</td><td>{{ order.status }}</td><td>{% if order.receipt %}<a class="aw-btn aw-btn--subtle" href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="aw-empty-note">暂无订单。选择套餐后可在这里查看付款进度。</p>{% endif %}
     </section>
     {% if nextUrl %}<a href="{{ nextUrl }}">查看更早记录</a>{% endif %}
     {% else %}

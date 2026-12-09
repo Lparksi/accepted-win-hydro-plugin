@@ -50,7 +50,8 @@
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="requestId" value="{{ requestId }}">
         <input type="hidden" name="fromView" value="workbench">
-        <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--secondary aw-btn--full" data-aw-loading-text="正在创建周报任务…">
+        <p class="aw-cost">{% if quota and quota.costs %}本次预计消耗 {{ quota.costs.weekly_report }} 额度，失败自动退还。{% else %}当前无法查询预计消耗，失败自动退还。{% endif %}</p>
+      <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--secondary aw-btn--full" data-aw-loading-text="正在创建周报任务…">
           <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           <span>发起手动周报任务</span>
         </button>
@@ -58,7 +59,7 @@
     </article>
   </section>
 
-  <section class="aw-col-8 aw-stack-md" aria-label="个人近期任务状态汇总">
+  <section data-aw-poll-region data-aw-refresh="{{ navUrls.workbench }}" class="aw-col-8 aw-stack-md" aria-label="个人近期任务状态汇总">
     <div class="aw-row-between">
       <div class="aw-filter-bar aw-hidden" data-aw-filters role="group" aria-label="任务状态筛选">
         <button type="button" class="aw-chip is-active" data-aw-filter="all" aria-pressed="true">全部 ({{ taskCounts.total }})</button>
@@ -83,26 +84,7 @@
         </thead>
         <tbody>
           {% for item in manualTasks %}
-          {% if item.status == 'failed' %}
-          <tr data-aw-filter-item="{{ item.filterBucket }}">
-            <td colspan="4">
-              <div class="aw-stack-sm">
-                <div class="aw-row-between">
-                  <div class="aw-row" style="gap:12px;">
-                    <div class="aw-stack-xs">
-                      <span class="aw-mono-md">{{ item.title }}</span>
-                      <span class="aw-body-sm">{{ item.subtitle }}{% if item.createdAt %} · {{ item.createdAt }}{% endif %}</span>
-                    </div>
-                    <span class="aw-badge aw-badge--error">执行失败</span>
-                  </div>
-                  <a href="?taskId={{ item.id }}&amp;from=workbench" class="aw-btn aw-btn--secondary aw-btn--sm">查看详情</a>
-                </div>
-                <div class="aw-safe-error">安全提示：{{ item.failure }}</div>
-              </div>
-            </td>
-          </tr>
-          {% else %}
-          <tr data-aw-filter-item="{{ item.filterBucket }}">
+          <tr data-aw-task-status="{{ item.status }}" data-aw-filter-item="{{ item.filterBucket }}">
             <td>
               <div class="aw-stack-xs">
                 <span class="aw-mono-md">{{ item.title }}</span>
@@ -112,6 +94,7 @@
             <td>
               {% if item.status == 'completed' %}
               <span class="aw-badge aw-badge--success">已完成</span>
+              {% elif item.status == 'failed' %}<span class="aw-badge aw-badge--error">执行失败</span>
               {% elif item.status == 'pending' %}
               <span class="aw-badge aw-badge--warning">排队中</span>
               {% else %}
@@ -121,6 +104,7 @@
             <td>
               {% if item.status == 'completed' %}
               <span class="aw-body-sm">{{ item.artifactTitle }}</span>
+              {% elif item.status == 'failed' %}<span class="aw-body-sm">{{ item.failure }}</span>
               {% else %}
               <span class="aw-body-sm">{% if item.status == 'pending' %}等待执行，可打开详情查看{% else %}正在执行，可打开详情查看{% endif %}</span>
               {% endif %}
@@ -133,7 +117,6 @@
               {% endif %}
             </td>
           </tr>
-          {% endif %}
           {% endfor %}
         </tbody>
       </table>
