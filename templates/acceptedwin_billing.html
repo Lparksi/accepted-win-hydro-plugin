@@ -8,14 +8,14 @@
         <span class="aw-brand-name">Accepted.win</span>
         <span class="aw-domain-chip aw-domain-chip--admin">站点管理</span>
       </div>
-      <span class="aw-role-pill">测试模式</span>
+      <span class="aw-role-pill">{% if account.mode == 'live' %}正式模式{% elif account.mode == 'test' %}测试模式{% else %}站点计费{% endif %}</span>
     </div>
   </header>
   <section class="aw-main" aria-labelledby="aw-billing-title">
     <div class="aw-page-head">
       <div class="aw-page-head-text">
-        <h1 id="aw-billing-title" class="aw-headline-md">测试额度</h1>
-        <p class="aw-body-md">站点管理员可预览 Stripe 结账，并验证本站的额度入账。测试不会收取真实费用。</p>
+        <h1 id="aw-billing-title" class="aw-headline-md">站点额度</h1>
+        <p class="aw-body-md">{% if account.mode == "test" %}当前为测试模式，不会收取真实费用。{% else %}本站额度由站点管理员管理。{% endif %}</p>
       </div>
       <a href="{{ settingsUrl }}" class="aw-btn aw-btn--subtle">返回站点设置</a>
     </div>
@@ -26,32 +26,41 @@
 
     {% if state == 'available' %}
     <section class="aw-card" aria-labelledby="aw-offer-title">
-      <h2 id="aw-offer-title" class="aw-title-md">单次测试额度包</h2>
-      <dl>
-        <dt class="aw-body-sm">模拟付款金额</dt>
-        <dd class="aw-title-md aw-tabular">{{ offer.displayAmount }}</dd>
-        <dt class="aw-body-sm">本站可获得的测试额度</dt>
-        <dd class="aw-title-md aw-tabular">{{ offer.credits }} 额度</dd>
-      </dl>
-      <p id="aw-billing-note" class="aw-body-sm">接下来将进入 Stripe 的测试付款页。请只使用测试卡；返回页面不代表已经到账，额度以服务器收到 Stripe 的付款确认后为准。</p>
-      <form method="post">
-        <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
-        <input type="hidden" name="requestId" value="{{ requestId }}">
-        <input type="hidden" name="currency" value="{{ offer.currency }}">
-        <input type="hidden" name="unitAmount" value="{{ offer.unitAmount }}">
-        <input type="hidden" name="credits" value="{{ offer.credits }}">
-        <div class="aw-divider">
-          <button type="submit" class="aw-btn aw-btn--primary" aria-describedby="aw-billing-note">前往 Stripe 测试结账</button>
-        </div>
-      </form>
+      <h2 id="aw-offer-title" class="aw-title-md">当前余额 · {{ account.balance }} 额度</h2>
+      <p>单次造数 {{ account.costs.testdata_gen }} 额度，单份周报 {{ account.costs.weekly_report }} 额度。</p>
+      {% for plan in account.plans %}
+      <article class="aw-card">
+        <h3>{{ plan.label }}</h3>
+        <p>{{ plan.displayAmount }} · {{ plan.credits }} 额度</p>
+        <p>可生成 {{ plan.testdataJobs }} 份题目数据，或 {{ plan.weeklyReports }} 份周报。</p>
+        {% if account.checkoutEnabled %}
+        <form method="post">
+          <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
+          <input type="hidden" name="requestId" value="{{ requestId }}">
+          <input type="hidden" name="mode" value="{{ account.mode }}">
+          <input type="hidden" name="packageId" value="{{ plan.id }}">
+          <input type="hidden" name="currency" value="{{ plan.currency }}">
+          <input type="hidden" name="unitAmount" value="{{ plan.unitAmount }}">
+          <input type="hidden" name="credits" value="{{ plan.credits }}">
+          <button type="submit" class="aw-btn aw-btn--primary">选择 {{ plan.label }}，前往 Stripe 结账</button>
+        </form>{% endif %}
+      </article>{% endfor %}
     </section>
+    <section class="aw-card"><h2>额度流水</h2>
+      <ul>{% for row in account.ledger %}<li>{{ row.date }} · {{ row.label }} · {{ row.delta }} 额度 · {{ row.reference }}</li>{% else %}<li>暂无流水</li>{% endfor %}</ul>
+    </section>
+    <section class="aw-card"><h2>订单记录</h2>
+      <ul>{% for order in account.orders %}<li>{{ order.date }} · {{ order.packageId }} · {{ order.amount }} · {{ order.credits }} 额度 · {{ order.status }} · {{ order.id }}
+        {% if order.receipt %}<a href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% endif %}</li>{% else %}<li>暂无订单</li>{% endfor %}</ul>
+    </section>
+    {% if nextUrl %}<a href="{{ nextUrl }}">查看更早记录</a>{% endif %}
     {% else %}
     <section class="aw-card" aria-labelledby="aw-offer-title">
       {% if state == 'disabled' %}
-      <h2 id="aw-offer-title" class="aw-title-md">本站尚未启用测试付款</h2>
-      <p class="aw-body-md">请先配置站点连接，并由 Accepted.win 服务方启用 Stripe 测试额度包。</p>
+      <h2 id="aw-offer-title" class="aw-title-md">本站尚未配置计费</h2>
+      <p class="aw-body-md">请先配置站点连接，并由 Accepted.win 服务方启用 站点计费。</p>
       {% else %}
-      <h2 id="aw-offer-title" class="aw-title-md">暂时无法查看测试额度包</h2>
+      <h2 id="aw-offer-title" class="aw-title-md">暂时无法查看站点额度</h2>
       <p class="aw-body-md">请稍候刷新此页面；如果问题持续，请检查站点连接设置或联系服务方。</p>
       {% endif %}
     </section>

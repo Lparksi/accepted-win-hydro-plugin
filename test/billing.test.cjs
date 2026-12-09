@@ -109,9 +109,10 @@ test('Hydro billing handler actually rejects unauthorized and CSRF-missing reque
     global.fetch = async (url, options) => {
       assert.match(options.headers['X-Accepted-Signature'], /^[a-f0-9]{64}$/);
       assert.equal(options.headers['X-Accepted-Site-Key'], config.siteKey);
-      if (url.pathname.endsWith('/offer')) {
+      if (url.pathname.endsWith('/account')) {
         assert.equal(options.method, 'GET');
-        return Response.json({ mode: 'test', currency: 'usd', unitAmount: 1234, credits: 25 });
+        return Response.json({ mode:'test',balance:17,costs:{weekly_report:1,testdata_gen:2},
+          checkoutEnabled:true,orders:[],ledger:[],packages:['a','b','c'].map(id=>({id,label:id,currency:'usd',unitAmount:1234,credits:25,weeklyReports:25,testdataJobs:12})) });
       }
       assert.equal(url.pathname, '/v1/payments/stripe/checkout');
       receivedInput = JSON.parse(options.body);
@@ -123,15 +124,16 @@ test('Hydro billing handler actually rejects unauthorized and CSRF-missing reque
     await page.get();
     assert.equal(page.response.template, 'acceptedwin_billing.html');
     assert.equal(page.response.body.state, 'available');
-    assert.equal(page.response.body.offer.credits, 25);
+    assert.equal(page.response.body.account.plans[0].credits, 25);
     assert.match(session.acceptedWinCsrf, /^[a-f0-9]{64}$/);
     const checkout = new Billing(true, {
-      ...raw,
+      ...raw, packageId:"b",mode:"test",
       requestId: page.response.body.requestId,
       acceptedWinCsrf: session.acceptedWinCsrf,
     }, session);
     checkout.prepare();
     await checkout.post();
+    assert.equal(receivedInput.packageId,"b");
     assert.equal(receivedInput.requestId, page.response.body.requestId);
     assert.equal(checkout.response.redirect, hosted);
     assert.equal(configReads, 2);
@@ -139,4 +141,25 @@ test('Hydro billing handler actually rejects unauthorized and CSRF-missing reque
     global.fetch = savedFetch;
     Module._load = originalLoad;
   }
+});
+
+test('catalog currency and receipt links follow the signed site account', async () => {
+  const {getBillingPage}=require('../dist/billing.js');
+  const data={mode:'test',balance:14,costs:{weekly_report:3,testdata_gen:2},checkoutEnabled:false,next:'5-0',
+    packages:['a','b','c'].map(id=>({id,label:id,currency:'jpy',unitAmount:650,credits:14,testdataJobs:7,weeklyReports:4})),
+    orders:[{id:'local-order',package_id:'b',credits:14,amount_minor:650,currency:'jpy',credited_at:100,
+      created_at:1,receipt_url:'https://pay.stripe.com.invalid/receipts/example'}],ledger:[]};
+  const page=await getBillingPage(config,async(_config,method,path)=>{
+    assert.equal(method,'GET');
+    assert.equal(path,'/v1/payments/stripe/account/5-0');
+    return Response.json(data);
+  },'5-0');
+  assert.equal(page.kind,'available');
+  assert.match(page.account.plans[0].displayAmount,/650/);
+  assert.equal(page.account.orders[0].receipt,undefined);
+  assert.equal(page.account.checkoutEnabled,false);
+  assert.equal(page.account.next,'5-0');
+  assert.equal(checkoutInput({...raw,currency:'jpy',packageId:'b',mode:'test'}).currency,'jpy');
+  assert.equal(stripeTestCheckoutUrl(hosted,'live'),undefined);
+  assert.deepEqual(await getBillingPage(config,()=>{throw new Error('unexpected request')},'../other'),{kind:'unavailable'});
 });

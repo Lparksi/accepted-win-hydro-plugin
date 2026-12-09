@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
-import { checkoutInput, getBillingOffer, startTestCheckout, type OfferResult } from './billing';
+import { checkoutInput, getBillingPage, startTestCheckout, type BillingPage } from './billing';
 import {
   buildTaskDisplay,
   formatClockTime,
@@ -208,12 +208,13 @@ export function apply(ctx: Context) {
       this.checkPriv(PRIV.PRIV_EDIT_SYSTEM);
     }
 
-    render(result: OfferResult, requestId: string = randomUUID(), errorMessage = '') {
+    render(result: BillingPage, requestId: string = randomUUID(), errorMessage = '') {
       this.response.template = 'acceptedwin_billing.html';
       this.response.body = {
         acceptedWinCsrf: csrf(this),
         state: result.kind,
-        offer: result.kind === 'available' ? result.offer : null,
+        account: result.kind === 'available' ? result.account : null,
+        nextUrl: result.kind === 'available' && result.account.next ? this.url(billingRoute,{query:{cursor:result.account.next}}) : null,
         requestId,
         settingsUrl: this.url(settingsRoute),
         errorMessage,
@@ -222,7 +223,7 @@ export function apply(ctx: Context) {
 
     async get() {
       const config = await loadConfig();
-      this.render(config?.secretKey ? await getBillingOffer(config) : { kind: 'disabled' });
+      this.render(config?.secretKey ? await getBillingPage(config,undefined,this.args.cursor) : { kind: 'disabled' });
     }
 
     async post() {
@@ -237,7 +238,7 @@ export function apply(ctx: Context) {
       const input = checkoutInput(this.args);
       if (!input) {
         this.response.status = 400;
-        this.render(await getBillingOffer(config), randomUUID(), '无法读取这次申请，请核对当前测试额度包后重试。');
+        this.render(await getBillingPage(config), randomUUID(), '无法读取这次申请，请核对当前额度包后重试。');
         return;
       }
       const result = await startTestCheckout(config, input);
@@ -250,10 +251,10 @@ export function apply(ctx: Context) {
         this.render({ kind: 'disabled' });
         return;
       }
-      const latest = await getBillingOffer(config);
+      const latest = await getBillingPage(config);
       if (result.kind === 'changed') {
         this.response.status = 409;
-        this.render(latest, randomUUID(), '测试额度包已更新，请核对新金额和额度后再继续。');
+        this.render(latest, randomUUID(), '额度包已更新，请核对新金额和额度后再继续。');
         return;
       }
       if (result.kind === 'closed') {
@@ -262,12 +263,7 @@ export function apply(ctx: Context) {
         return;
       }
       this.response.status = 503;
-      if (latest.kind === 'available' && (latest.offer.unitAmount !== input.unitAmount
-        || latest.offer.credits !== input.credits)) {
-        this.render(latest, randomUUID(), '测试额度包已更新，请核对新金额和额度后再继续。');
-        return;
-      }
-      this.render(latest, input.requestId, '暂时无法打开 Stripe 测试结账，请稍后重试。');
+      this.render(latest, input.requestId, '暂时无法打开 Stripe 结账，请稍后重试。');
     }
   }
 
