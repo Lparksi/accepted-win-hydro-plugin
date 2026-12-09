@@ -1,9 +1,30 @@
 {
-  "name": "accepted-win-hydro-plugin",
+  "name": "@accepted-win/hydro-plugin",
   "version": "0.1.0",
-  "private": true,
+  "description": "Official AGPL-3.0 HydroOJ addon for Accepted.win — AI testdata generation and parent weekly learning reports.",
   "type": "commonjs",
   "license": "AGPL-3.0-only",
+  "author": "Veloryn Labs <packages@velorynlabs.com>",
+  "homepage": "https://accepted.win",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lparksi/accepted-win-hydro-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Lparksi/accepted-win-hydro-plugin/issues"
+  },
+  "keywords": [
+    "hydrooj",
+    "hydro",
+    "hydrooj-plugin",
+    "addon",
+    "accepted-win",
+    "oi"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "engines": {
     "node": ">=22"
   },
@@ -16,12 +37,14 @@
     "protocol",
     "templates",
     "public",
-    "LICENSE"
+    "LICENSE",
+    "README.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "pnpm build && node --test"
+    "test": "pnpm build && node --test",
+    "prepublishOnly": "pnpm run typecheck && pnpm run build"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
