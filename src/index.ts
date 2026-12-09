@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { defaultHints, readHintSettings, registerStudentHints, type HintPorts, type HintSettings } from './student-hint';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
 import { checkoutCards, checkoutInput, getBillingPage, startTestCheckout, type BillingPage } from './billing';
 import {
@@ -20,7 +21,7 @@ import {
   validateTestdataInput,
 } from './tasks';
 
-type Config = Connection & { domains: string[]; identityKey: string; updatedAt?: Date };
+type Config = Connection & { domains: string[]; identityKey: string; hints?: HintSettings; updatedAt?: Date };
 type Fields = Record<string, unknown>;
 interface LocalTask {
   _id: string;
@@ -49,7 +50,7 @@ interface RecordSnapshot {
 interface Page {
   args: Fields;
   session: { acceptedWinCsrf?: string };
-  user: { _id: number; uname?: string; hasPriv?(priv: number): boolean };
+  user: { _id: number; uname?: string; hasPriv?(priv: number): boolean; hasPerm?(perm: bigint): boolean };
   domain: { _id: string; name?: string };
   response: { body: Fields; template: string; redirect: string; status?: number };
   checkPriv(priv: number): void;
@@ -60,6 +61,7 @@ type PageClass = new (...args: never[]) => Page;
 interface Context {
   Route(name: string, path: string, handler: PageClass): void;
   injectUI(...args: unknown[]): void;
+  on(name: 'handler/after/record_detail#get', callback: (page: Page) => Promise<void>): void;
   on(name: 'record/judge', callback: (record: RecordSnapshot, updated: boolean, problem?: { tag?: string[] }) => void): void;
 }
 interface CursorLike<T> {
@@ -73,18 +75,24 @@ const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 export function apply(ctx: Context) {
   // Hydro resolves its own public API for addons installed by absolute path.
   const hydro = require('hydrooj');
-  const { Handler, PRIV, PERM, STATUS, ValidationError, AccessDeniedError, db, StorageModel } = hydro as {
+  const { Handler, PRIV, PERM, STATUS, ValidationError, AccessDeniedError, db, StorageModel, RecordModel, ProblemModel, Types } = hydro as {
     Handler: PageClass;
-    PRIV: Record<'PRIV_EDIT_SYSTEM' | 'PRIV_USER_PROFILE', number>;
-    PERM: Record<'PERM_EDIT_DOMAIN', bigint>;
+    PRIV: Record<'PRIV_EDIT_SYSTEM' | 'PRIV_USER_PROFILE' | 'PRIV_READ_RECORD_CODE', number>;
+    PERM: Record<'PERM_EDIT_DOMAIN' | 'PERM_VIEW_RECORD' | 'PERM_READ_RECORD_CODE', bigint>;
     STATUS: Record<string, number>;
     ValidationError: new (field: string) => Error;
     AccessDeniedError: new () => Error;
     db: { db: { collection(name: string): {
       findOne<T>(filter: Fields): Promise<T | null>;
       find<T>(filter: Fields): CursorLike<T>;
-      updateOne(filter: Fields, update: Fields, options: { upsert: boolean }): Promise<unknown>;
+      updateOne(filter: Fields, update: Fields, options?: { upsert: boolean }): Promise<{matchedCount:number;modifiedCount:number}>;
+      insertOne(value:Fields):Promise<unknown>;
+      deleteOne(filter:Fields):Promise<unknown>;
+      createIndex?(fields:Fields,options:Fields):Promise<unknown>;
     } } };
+    Types: {ObjectId:[(value:string)=>unknown]};
+    RecordModel:{get(domain:string,rid:unknown):ReturnType<HintPorts['record']>};
+    ProblemModel:{get:HintPorts['problem'];canViewBy:HintPorts['canViewProblem']};
     StorageModel: { getMeta(path: string): Promise<{ size: number } | null> };
   };
   const configStore = () => db.db.collection('acceptedwin.config');
@@ -115,6 +123,7 @@ export function apply(ctx: Context) {
       saved: boolean;
       updatedAt: string;
       firstEnabledDomain: string;
+      hints?: HintSettings;
       errors?: Partial<Record<'apiBase' | 'siteKey' | 'secretKey' | 'domains', string>>;
       errorMessage?: string;
     }) {
@@ -134,6 +143,7 @@ export function apply(ctx: Context) {
           : '',
         billingUrl: this.url(billingRoute),
         adminName: this.user.uname || '站点管理员',
+        hints: {...(params.hints??defaultHints),domains:(params.hints??defaultHints).domains.join('\n')},
         errors: params.errors ?? {},
         errorMessage: params.errorMessage ?? '',
       };
@@ -151,6 +161,7 @@ export function apply(ctx: Context) {
         saved: text(this.args.saved) === '1',
         updatedAt: formatUtcTime(config?.updatedAt),
         firstEnabledDomain: domainList[0] ?? '',
+        hints: config?.hints??defaultHints,
       });
       if (config?.secretKey) {
         const result = await getBillingPage(config);
@@ -173,7 +184,8 @@ export function apply(ctx: Context) {
         savedSecret: saved?.secretKey,
       });
 
-      if (!validated.ok) {
+      const hints = readHintSettings(this.args,validated.domains);
+      if (!validated.ok || !hints) {
         this.response.status = 400;
         const savedDomains = saved?.domains ?? [];
         this.renderSettings({
@@ -185,8 +197,9 @@ export function apply(ctx: Context) {
           saved: false,
           updatedAt: formatUtcTime(saved?.updatedAt),
           firstEnabledDomain: savedDomains[0] ?? '',
-          errors: validated.errors,
-          errorMessage: '配置校验失败：请检查标红字段后重新保存。',
+          hints: hints??saved?.hints??defaultHints,
+          ...(validated.ok ? {} : {errors:validated.errors}),
+          errorMessage: !hints ? '调试助手每日次数须在 1–50 之间，启用时须填写至少一个已启用域。' : '配置校验失败：请检查标红字段后重新保存。',
         });
         return;
       }
@@ -197,6 +210,7 @@ export function apply(ctx: Context) {
           siteKey: validated.siteKey,
           apiBase: validated.apiBase,
           domains: validated.domains,
+          hints,
           updatedAt: now,
           ...(validated.replacementSecret ? { secretKey: validated.secretKey } : {}),
         },
@@ -243,7 +257,7 @@ export function apply(ctx: Context) {
       const input = checkoutInput(this.args);
       if (!input) {
         this.response.status = 400;
-        this.render(await getBillingPage(config), '无法读取这次申请，请核对当前额度包后重试。');
+        this.render(await getBillingPage(config), '无法读取这次申请，请核对当前积分包后重试。');
         return;
       }
       const result = await startTestCheckout(config, input);
@@ -259,7 +273,7 @@ export function apply(ctx: Context) {
       const latest = await getBillingPage(config);
       if (result.kind === 'changed') {
         this.response.status = 409;
-        this.render(latest, '额度包已更新，请核对新金额和额度后再继续。');
+        this.render(latest, '积分包已更新，请核对新金额和积分后再继续。');
         return;
       }
       if (result.kind === 'closed') {
@@ -542,7 +556,7 @@ export function apply(ctx: Context) {
         let message = '任务未确认，可保留当前内容重新提交。';
         let messageTone: 'error' | 'warning' = 'warning';
         if (response?.status === 402) {
-          message = '租户可用额度不足，暂时无法发起新任务，请联系站点管理员。';
+          message = '租户可用积分不足，暂时无法发起新任务，请联系站点管理员。';
           messageTone = 'error';
         } else if (response?.status === 409) {
           message = '防重复保护：当前请求编号与既有任务冲突，请刷新页面后重新发起。';
@@ -585,6 +599,14 @@ export function apply(ctx: Context) {
   ctx.injectUI('ControlPanel', billingRoute);
   ctx.Route(teacherRoute, '/acceptedwin', Teacher);
   ctx.injectUI('DomainManage', teacherRoute, { family: 'Properties', icon: 'info' }, PERM.PERM_EDIT_DOMAIN);
+
+  registerStudentHints({Handler,profile:PRIV.PRIV_USER_PROFILE,teacherPerm:PERM.PERM_EDIT_DOMAIN,viewPerm:PERM.PERM_VIEW_RECORD,
+    readCodePerm:PERM.PERM_READ_RECORD_CODE,readCodePriv:PRIV.PRIV_READ_RECORD_CODE,
+    statuses:STATUS,record:(domain,rid)=>RecordModel.get(domain,Types.ObjectId[0](rid)),
+    problem:(domain,pid)=>ProblemModel.get(domain,pid),canViewProblem:(problem,user)=>ProblemModel.canViewBy(problem,user),
+    collection:(name)=>db.db.collection(name),config:loadConfig,csrf:(page)=>csrf(page),
+    route:(name,path,handler)=>ctx.Route(name,path,handler), onRecord:(hook)=>ctx.on('handler/after/record_detail#get',hook),
+  });
 
   const verdicts = new Map([
     [STATUS.STATUS_ACCEPTED, 'AC'], [STATUS.STATUS_WRONG_ANSWER, 'WA'],

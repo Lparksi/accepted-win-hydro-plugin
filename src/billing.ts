@@ -108,23 +108,33 @@ function amount(value: number, currency: string) {
 function date(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? new Date(value).toISOString().slice(0,16).replace('T',' ')+' UTC' : '';
 }
+const creditDefaults = { testdata:{min:13,max:20}, weeklyReport:{min:7,max:10}, studentHint:{min:3,max:5} } as const;
+export function creditRanges(value:unknown) {
+  const raw=shape(value);
+  const range=(name:keyof typeof creditDefaults)=>{
+    const v=shape(raw?.[name]);
+    return positiveInt(v?.min)&&positiveInt(v.max)&&v.min<=v.max&&v.max<=2147483647
+      ? {min:v.min,max:v.max} : creditDefaults[name];
+  };
+  return {testdata:range('testdata'),weeklyReport:range('weeklyReport'),studentHint:range('studentHint')};
+}
 function accountFrom(data: Shape) {
-  const { mode, balance, packages, costs, orders, ledger } = data;
-  const rates = shape(costs);
+  const { mode, balance, packages, orders, ledger } = data;
   if ((mode !== 'test' && mode !== 'live') || typeof balance !== 'number' || !Number.isSafeInteger(balance) || balance<0
-    || !Array.isArray(packages) || packages.length!==3 || !Array.isArray(orders) || !Array.isArray(ledger)
-    || !positiveInt(rates?.weekly_report) || !positiveInt(rates?.testdata_gen)) throw new Error('Invalid account');
+    || !Array.isArray(packages) || packages.length!==3 || !Array.isArray(orders) || !Array.isArray(ledger)) throw new Error('Invalid account');
   const plans = packages.map(p => {
     if (!p || typeof p.id!=='string' || typeof p.label!=='string' || !positiveInt(p.unitAmount) || !positiveInt(p.credits)
       || typeof p.currency!=='string' || !/^[a-z]{3}$/.test(p.currency)) throw new Error('Invalid plan');
-    return {...p,displayAmount:amount(p.unitAmount,p.currency)};
+    return {id:p.id,label:p.label,currency:p.currency,unitAmount:p.unitAmount,credits:p.credits,
+      displayAmount:amount(p.unitAmount,p.currency)};
   });
-  return {mode,balance,plans,costs:rates,next: typeof data.next==='string' && /^\d{1,15}-\d{1,15}$/.test(data.next) ? data.next : undefined,checkoutEnabled:data.checkoutEnabled===true,
+  return {mode,balance,plans,creditRanges:creditRanges(data.creditRanges),next: typeof data.next==='string' && /^\d{1,15}-\d{1,15}$/.test(data.next) ? data.next : undefined,checkoutEnabled:data.checkoutEnabled===true,
     orders:orders.map(o => ({ id:o.id, packageId:o.package_id, credits:o.credits,
       amount:amount(o.amount_minor,o.currency), date:date(o.created_at), paid:o.credited_at!==null,
       status:o.credited_at!==null?'已支付':(o.expires_at<=Date.now()?'已到期':'等待付款确认'), receipt: o.credited_at===null?undefined:receiptUrl(o.receipt_url) })),
     ledger:ledger.map(row=>({date:date(row.created_at), delta:row.delta, reference:row.reference_id,
-      label:({debit:'任务扣费',refund:'失败退还',topup:'充值到账'} as Record<string,string>)[row.kind]}))};
+      label:row.kind==='refund'&&row.reason==='reservation_release'?'按实际用量退差':
+        (({debit:'积分扣费 / 预扣',refund:'失败退还',topup:'充值到账'} as Record<string,string>)[row.kind]??'积分变动')}))};
 }
 export type BillingPage = {kind:'available';account:ReturnType<typeof accountFrom>} | {kind:'disabled'|'unavailable'};
 export async function getBillingPage(config: Connection, send=request, cursor?: unknown): Promise<BillingPage> {

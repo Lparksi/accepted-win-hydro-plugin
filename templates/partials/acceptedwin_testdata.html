@@ -74,10 +74,10 @@
 
       <div class="aw-subpanel aw-row-between">
         <span class="aw-body-sm" style="color:var(--aw-on-surface);">输出规格：固定生成 20 组标准输入输出文件（01.in/out ~ 20.in/out）</span>
-        <span class="aw-body-sm">按租户额度计费 · 提交后校验</span>
+        <span class="aw-body-sm">按租户积分计费 · 提交后校验</span>
       </div>
 
-      <p class="aw-cost">{% if quota and quota.costs %}本次预计消耗 {{ quota.costs.testdata_gen }} 额度，失败自动退还。{% else %}当前无法查询预计消耗，失败自动退还。{% endif %}</p>
+      <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.testdata %}{{ quota.creditRanges.testdata.min }}–{{ quota.creditRanges.testdata.max }}{% else %}13–20{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
       <button type="submit" name="action" value="testdata" class="aw-btn aw-btn--primary aw-btn--full" data-aw-loading-text="正在提交造数任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span>提交造数任务</span>

@@ -1,7 +1,7 @@
 {
   "name": "@accepted-win/hydro-plugin",
-  "version": "0.1.0",
-  "description": "Official AGPL-3.0 HydroOJ addon for Accepted.win — AI testdata generation and parent weekly learning reports.",
+  "version": "0.2.0",
+  "description": "Official AGPL-3.0 HydroOJ addon for Accepted.win — AI testdata generation, parent weekly learning reports, and guided student debugging.",
   "type": "commonjs",
   "license": "AGPL-3.0-only",
   "author": "Veloryn Labs <packages@velorynlabs.com>",

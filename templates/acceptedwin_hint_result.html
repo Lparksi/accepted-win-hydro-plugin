@@ -1,0 +1,9 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+<section class="aw-student-hint" aria-labelledby="aw-hint-result-title">
+  <h1 id="aw-hint-result-title">学生 AI 调试助手</h1>
+  <p role="status">{{ message | escape }}</p>
+  {% if backUrl %}<a class="aw-student-hint__button" href="{{ backUrl | escape }}">返回提交记录</a>{% endif %}
+</section>
+{% include "partials/acceptedwin_student_hint_styles.html" %}
+{% endblock %}

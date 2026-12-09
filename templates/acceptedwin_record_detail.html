@@ -1,0 +1,7 @@
+{% extends "record_detail.html" %}
+{% block content %}
+{{ super() }}
+{% if awStudentHint %}
+  {% include "partials/acceptedwin_student_hint.html" %}
+{% endif %}
+{% endblock %}

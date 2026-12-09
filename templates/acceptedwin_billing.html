@@ -1,7 +1,7 @@
 {% extends "layout/basic.html" %}
 {% block content %}
 {% macro delta(row) -%}
-<span class="aw-badge {% if row.delta > 0 %}aw-badge--success{% else %}aw-badge--warning{% endif %}" aria-label="额度变动 {% if row.delta > 0 %}+{% endif %}{{ row.delta }}">{% if row.delta > 0 %}+{% endif %}{{ row.delta }}</span>
+<span class="aw-badge {% if row.delta > 0 %}aw-badge--success{% else %}aw-badge--warning{% endif %}" aria-label="积分变动 {% if row.delta > 0 %}+{% endif %}{{ row.delta }}">{% if row.delta > 0 %}+{% endif %}{{ row.delta }}</span>
 {%- endmacro %}
 {% macro receipt(order) -%}
 {% if order.receipt %}<a class="aw-btn aw-btn--subtle aw-billing-receipt" href="{{ order.receipt }}" rel="noreferrer">查看 Stripe 收据</a>{% else %}—{% endif %}
@@ -22,8 +22,8 @@
   <section class="aw-main" aria-labelledby="aw-billing-title">
     <div class="aw-page-head">
       <div class="aw-page-head-text">
-        <h1 id="aw-billing-title" class="aw-headline-md">站点额度</h1>
-        <p class="aw-body-md">{% if account.mode == "test" %}当前为测试模式，不会收取真实费用。{% else %}本站额度由站点管理员管理。{% endif %}</p>
+        <h1 id="aw-billing-title" class="aw-headline-md">站点积分</h1>
+        <p class="aw-body-md">{% if account.mode == "test" %}当前为测试模式，不会收取真实费用。{% else %}本站积分由站点管理员管理。{% endif %}</p>
       </div>
       <a href="{{ settingsUrl }}" class="aw-btn aw-btn--subtle">返回站点设置</a>
     </div>
@@ -33,13 +33,13 @@
     {% endif %}
 
     {% if state == 'available' %}
-    <section class="aw-balance"><div><span>站点可用额度</span><strong>{{ account.balance }}</strong><span>剩余额度</span></div><div><b>{% if account.mode == 'test' %}测试模式{% else %}正式模式{% endif %}</b><p>单次造数 {{ account.costs.testdata_gen }} 额度<br>单份周报 {{ account.costs.weekly_report }} 额度</p>任务失败后自动退还本次额度。</div></section>
-    <section aria-labelledby="aw-offer-title"><h2 id="aw-offer-title">选择额度套餐</h2><div class="aw-plans">
+    <section class="aw-balance"><div><span>站点可用积分</span><strong>{{ account.balance }}</strong><span>剩余积分</span></div><div><b>{% if account.mode == 'test' %}测试模式{% else %}正式模式{% endif %}</b><p>学生调试提示：{{ account.creditRanges.studentHint.min }}–{{ account.creditRanges.studentHint.max }} 积分 / 步<br>家长周报：{{ account.creditRanges.weeklyReport.min }}–{{ account.creditRanges.weeklyReport.max }} 积分 / 份<br>20 组测试点：{{ account.creditRanges.testdata.min }}–{{ account.creditRanges.testdata.max }} 积分 / 题</p>以上为参考范围。提交时预扣积分，按实际用量结算并退还差额，失败自动全额退还。</div></section>
+    <section aria-labelledby="aw-offer-title"><h2 id="aw-offer-title">选择积分套餐</h2><div class="aw-plans">
       {% for plan in account.plans %}
       <article class="aw-card aw-plan{% if loop.index == 2 %} aw-featured{% endif %}">
         <div class="aw-row-between"><h3>{{ plan.label }}</h3>{% if loop.index == 2 %}<span class="aw-role-pill">推荐</span>{% endif %}</div>
-        <strong class="aw-price">{{ plan.displayAmount }}</strong><b>{{ plan.credits }} 额度</b>
-        <p>可生成 {{ plan.testdataJobs }} 份题目数据<br>或 {{ plan.weeklyReports }} 份周报</p>
+        <strong class="aw-price">{{ plan.displayAmount }}</strong><b>{{ plan.credits }} 积分</b>
+        <p>可用于学生提示、家长周报及测试点生成。</p>
         {% if account.checkoutEnabled %}
         <form method="post" data-aw-checkout>
           <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
@@ -55,11 +55,11 @@
       </article>{% endfor %}</div>
     </section>
     <section class="aw-card aw-billing-history" aria-labelledby="aw-ledger-title">
-      <h2 id="aw-ledger-title">额度流水</h2>
+      <h2 id="aw-ledger-title">积分流水</h2>
       {% if account.ledger.length %}
       <div class="aw-table-wrap aw-billing-table" role="region" aria-labelledby="aw-ledger-title" tabindex="0">
         <table class="aw-table">
-          <thead><tr><th scope="col">时间</th><th scope="col">项目</th><th scope="col">额度变动</th><th scope="col">关联编号</th></tr></thead>
+          <thead><tr><th scope="col">时间</th><th scope="col">项目</th><th scope="col">积分变动</th><th scope="col">关联编号</th></tr></thead>
           <tbody>{% for row in account.ledger %}
             <tr><td>{{ row.date }}</td><td>{{ row.label }}</td><td>{{ delta(row) }}</td><td>{{ row.reference }}</td></tr>
           {% endfor %}</tbody>
@@ -83,7 +83,7 @@
       {% if account.orders.length %}
       <div class="aw-table-wrap aw-billing-table" role="region" aria-labelledby="aw-orders-title" tabindex="0">
         <table class="aw-table">
-          <thead><tr><th scope="col">套餐 / 订单</th><th scope="col">时间</th><th scope="col">金额 / 额度</th><th scope="col">状态</th><th scope="col">收据</th></tr></thead>
+          <thead><tr><th scope="col">套餐 / 订单</th><th scope="col">时间</th><th scope="col">金额 / 积分</th><th scope="col">状态</th><th scope="col">收据</th></tr></thead>
           <tbody>{% for order in account.orders %}
             <tr><td>{{ order.packageId }}<br>{{ order.id }}</td><td>{{ order.date }}</td><td>{{ order.amount }} / {{ order.credits }}</td><td>{{ order.status }}</td><td>{{ receipt(order) }}</td></tr>
           {% endfor %}</tbody>
@@ -96,7 +96,7 @@
           <dl>
             <dt>订单编号</dt><dd class="aw-billing-reference">{{ order.id }}</dd>
             <dt>时间</dt><dd>{{ order.date }}</dd>
-            <dt>金额 / 额度</dt><dd>{{ order.amount }} / {{ order.credits }} 额度</dd>
+            <dt>金额 / 积分</dt><dd>{{ order.amount }} / {{ order.credits }} 积分</dd>
           </dl>
           {% if order.receipt %}{{ receipt(order) }}{% endif %}
         </li>
@@ -111,7 +111,7 @@
       <h2 id="aw-offer-title" class="aw-title-md">本站尚未配置计费</h2>
       <p class="aw-body-md">请先配置站点连接，并由 Accepted.win 服务方启用 站点计费。</p>
       {% else %}
-      <h2 id="aw-offer-title" class="aw-title-md">暂时无法查看站点额度</h2>
+      <h2 id="aw-offer-title" class="aw-title-md">暂时无法查看站点积分</h2>
       <p class="aw-body-md">请稍候刷新此页面；如果问题持续，请检查站点连接设置或联系服务方。</p>
       {% endif %}
     </section>

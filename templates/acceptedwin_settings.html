@@ -27,7 +27,7 @@
       </div>
     </div>
 
-    <section class="aw-quota-strip"><div><strong>当前额度概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 额度{% else %}余额暂不可用{% endif %}</p></div><a class="aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点额度 / 充值</a></section>
+    <section class="aw-quota-strip"><div><strong>当前积分概览</strong><p>{% if balance is defined %}剩余 {{ balance }} 积分{% else %}余额暂不可用{% endif %}</p></div><a class="aw-btn aw-btn--secondary" href="{{ billingUrl }}">站点积分 / 充值</a></section>
 
     {% if errorMessage %}
     <div class="aw-banner aw-banner--error" role="alert" data-aw-banner="error">
@@ -170,6 +170,24 @@
         </a>
         {% endif %}
       </section>
+      <section class="aw-col-12 aw-card" aria-labelledby="aw-hint-settings">
+        <h2 id="aw-hint-settings" class="aw-title-md">学生 AI 调试助手</h2>
+        <p class="aw-body-md">默认关闭，须由管理员在指定域逐项开启。比赛、测验和预测提交不可用。</p>
+        <div class="aw-field">
+          <label><input type="checkbox" name="hintsEnabled" value="1"{% if hints.enabled %} checked{% endif %}> 启用学生 AI 调试助手</label>
+        </div>
+        <div class="aw-field">
+          <label class="aw-label" for="aw-hint-domains">允许使用提示的域（每行一个 ID）</label>
+          <textarea class="aw-input" id="aw-hint-domains" name="hintDomains" rows="3" maxlength="8192" aria-describedby="aw-hint-domains-note">{{ hints.domains | escape }}</textarea>
+          <p class="aw-body-sm" id="aw-hint-domains-note">仅可填写上方已启用的域。关闭总开关可暂停所有域。</p>
+        </div>
+        <div class="aw-field">
+          <label class="aw-label" for="aw-hint-daily-limit">每名学生每日提示上限（北京时间，1–50）</label>
+          <input class="aw-input" id="aw-hint-daily-limit" name="hintDailyLimit" type="number" min="1" max="50" value="{{ hints.dailyLimit | default(5) }}">
+        </div>
+        <p class="aw-body-sm">仅在主动点击并同意后发送当前提交的必要代码片段、题面和编译提示，不附带学生身份；云端不保存源码、题面或编译错误。本地只缓存安全提示内容，重看不会重复扣积分。</p>
+      </section>
+
       <div class="aw-card aw-card--compact aw-settings-actions aw-row-between">
         <span class="aw-body-sm">保存后立即对已启用域的评测上报与教研任务生效。</span>
         <button type="submit" class="aw-btn aw-btn--primary" data-aw-loading-text="正在保存…">保存站点配置</button>
