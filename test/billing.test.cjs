@@ -126,17 +126,24 @@ test('Hydro billing handler actually rejects unauthorized and CSRF-missing reque
     assert.equal(page.response.body.state, 'available');
     assert.equal(page.response.body.account.plans[0].credits, 25);
     assert.match(session.acceptedWinCsrf, /^[a-f0-9]{64}$/);
+    assert.equal(new Set(page.response.body.account.plans.map(p=>p.requestId)).size,3);
     const checkout = new Billing(true, {
       ...raw, packageId:"b",mode:"test",
-      requestId: page.response.body.requestId,
+      requestId: page.response.body.account.plans[1].requestId,
       acceptedWinCsrf: session.acceptedWinCsrf,
     }, session);
     checkout.prepare();
     await checkout.post();
     assert.equal(receivedInput.packageId,"b");
-    assert.equal(receivedInput.requestId, page.response.body.requestId);
+    assert.equal(receivedInput.requestId, page.response.body.account.plans[1].requestId);
     assert.equal(checkout.response.redirect, hosted);
     assert.equal(configReads, 2);
+    const fetchOk=global.fetch;
+    global.fetch=async(url,options)=>url.pathname.endsWith('/checkout')?new Response(null,{status:503}):fetchOk(url,options);
+    await checkout.post();
+    const retryCards=checkout.response.body.account.plans;
+    assert.equal(retryCards[1].requestId,page.response.body.account.plans[1].requestId);
+    assert.notEqual(retryCards[0].requestId,retryCards[1].requestId);
   } finally {
     global.fetch = savedFetch;
     Module._load = originalLoad;
@@ -162,4 +169,31 @@ test('catalog currency and receipt links follow the signed site account', async 
   assert.equal(checkoutInput({...raw,currency:'jpy',packageId:'b',mode:'test'}).currency,'jpy');
   assert.equal(stripeTestCheckoutUrl(hosted,'live'),undefined);
   assert.deepEqual(await getBillingPage(config,()=>{throw new Error('unexpected request')},'../other'),{kind:'unavailable'});
+});
+
+test('each card keeps its retry key and bfcache distinguishes a fresh purchase from resuming',()=>{
+  const vm=require('node:vm');
+  const listeners=[];
+  const cards=['trial','standard','school'].map(id=>{
+    const key={value:id},resume={hidden:true};
+    return {elements:{requestId:key},querySelector:()=>resume,addEventListener(_,fn){this.submit=fn;},resume};
+  });
+  const script=readFileSync(join(__dirname,'../templates/partials/acceptedwin_checkout.html'),'utf8').replace(/<\/?script>/g,'');
+  vm.runInNewContext(script,{document:{querySelectorAll:()=>cards},window:{addEventListener:(_,fn)=>listeners.push(fn)},crypto:require('node:crypto')});
+  const orders=new Map();
+  function submit(card,button=null) {
+    let prevented=false;card.submit({submitter:button,preventDefault(){prevented=true;}});
+    if (!prevented) orders.set(card.elements.requestId.value,card);
+    return prevented;
+  }
+  assert.equal(submit(cards[0]),false);
+  assert.equal(submit(cards[0]),true);
+  listeners.forEach(fn=>fn({persisted:true}));
+  assert.equal(submit(cards[1]),false);
+  assert.equal(orders.size,2);
+  assert.equal(submit(cards[0],cards[0].resume),false);
+  assert.equal(orders.size,2);
+  listeners.forEach(fn=>fn({persisted:true}));
+  assert.equal(submit(cards[0]),false);
+  assert.equal(orders.size,3);
 });

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { type Connection, identifier, mac, request, secureUrl, sendReport } from './client';
-import { checkoutInput, getBillingPage, startTestCheckout, type BillingPage } from './billing';
+import { checkoutCards, checkoutInput, getBillingPage, startTestCheckout, type BillingPage } from './billing';
 import {
   buildTaskDisplay,
   formatClockTime,
@@ -208,14 +208,13 @@ export function apply(ctx: Context) {
       this.checkPriv(PRIV.PRIV_EDIT_SYSTEM);
     }
 
-    render(result: BillingPage, requestId: string = randomUUID(), errorMessage = '') {
+    render(result: BillingPage, errorMessage = '', retry?: NonNullable<ReturnType<typeof checkoutInput>>) {
       this.response.template = 'acceptedwin_billing.html';
       this.response.body = {
         acceptedWinCsrf: csrf(this),
         state: result.kind,
-        account: result.kind === 'available' ? result.account : null,
+        account: result.kind === 'available' ? {...result.account,plans:checkoutCards(result.account.plans,retry)} : null,
         nextUrl: result.kind === 'available' && result.account.next ? this.url(billingRoute,{query:{cursor:result.account.next}}) : null,
-        requestId,
         settingsUrl: this.url(settingsRoute),
         errorMessage,
       };
@@ -238,7 +237,7 @@ export function apply(ctx: Context) {
       const input = checkoutInput(this.args);
       if (!input) {
         this.response.status = 400;
-        this.render(await getBillingPage(config), randomUUID(), '无法读取这次申请，请核对当前额度包后重试。');
+        this.render(await getBillingPage(config), '无法读取这次申请，请核对当前额度包后重试。');
         return;
       }
       const result = await startTestCheckout(config, input);
@@ -254,16 +253,16 @@ export function apply(ctx: Context) {
       const latest = await getBillingPage(config);
       if (result.kind === 'changed') {
         this.response.status = 409;
-        this.render(latest, randomUUID(), '额度包已更新，请核对新金额和额度后再继续。');
+        this.render(latest, '额度包已更新，请核对新金额和额度后再继续。');
         return;
       }
       if (result.kind === 'closed') {
         this.response.status = 409;
-        this.render(latest, randomUUID(), '这次结账已结束。请先确认是否已付款，不要重复付款。');
+        this.render(latest, '这次结账已结束。请先确认是否已付款，不要重复付款。');
         return;
       }
       this.response.status = 503;
-      this.render(latest, input.requestId, '暂时无法打开 Stripe 结账，请稍后重试。');
+      this.render(latest, '暂时无法打开 Stripe 结账，可重试同一笔申请。', input);
     }
   }
 

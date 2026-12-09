@@ -34,15 +34,16 @@
         <p>{{ plan.displayAmount }} · {{ plan.credits }} 额度</p>
         <p>可生成 {{ plan.testdataJobs }} 份题目数据，或 {{ plan.weeklyReports }} 份周报。</p>
         {% if account.checkoutEnabled %}
-        <form method="post">
+        <form method="post" data-aw-checkout>
           <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
-          <input type="hidden" name="requestId" value="{{ requestId }}">
+          <input type="hidden" name="requestId" value="{{ plan.requestId }}">
           <input type="hidden" name="mode" value="{{ account.mode }}">
           <input type="hidden" name="packageId" value="{{ plan.id }}">
           <input type="hidden" name="currency" value="{{ plan.currency }}">
           <input type="hidden" name="unitAmount" value="{{ plan.unitAmount }}">
           <input type="hidden" name="credits" value="{{ plan.credits }}">
           <button type="submit" class="aw-btn aw-btn--primary">选择 {{ plan.label }}，前往 Stripe 结账</button>
+          <button type="submit" data-aw-resume hidden>继续上次结账</button>
         </form>{% endif %}
       </article>{% endfor %}
     </section>
@@ -67,4 +68,5 @@
     {% endif %}
   </section>
 </div>
+{% include 'partials/acceptedwin_checkout.html' %}
 {% endblock %}

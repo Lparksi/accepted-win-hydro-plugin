@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type Connection, request } from './client';
 
 const path = '/v1/payments/stripe';
@@ -135,4 +136,8 @@ export async function getBillingPage(config: Connection, send=request, cursor?: 
     if (response.status===503 && body?.error==='payments_disabled') return {kind:'disabled'};
   } catch { /* Only display a generic error to the site administrator. */ }
   return {kind:'unavailable'};
+}
+
+export function checkoutCards(plans: Extract<BillingPage,{kind:'available'}>['account']['plans'], retry?: Checkout) {
+  return plans.map(plan=>({...plan,requestId:retry?.packageId===plan.id && retry ? retry.requestId : randomUUID()}));
 }
