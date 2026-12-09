@@ -196,13 +196,13 @@ test('markup is escaped, level two is earned through level one, and core record 
 test('credit quotes remain model blind even with unexpected private details in the transport',async()=>{
   const config={apiBase:'https://staging.example',siteKey:'fixture',secretKey:'fixture'};
   const page=await require('../dist/billing').getBillingPage(config,async()=>Response.json({
-    mode:'test',balance:100,creditRanges:{studentHint:{min:3,max:5},weeklyReport:{min:7,max:10},testdata:{min:13,max:20}},
+    mode:'test',balance:100,creditRanges:{studentHint:{min:3,max:4},weeklyReport:{min:6,max:8},testdata:{min:11,max:16}},
     packages:['intro','class','school'].map(id=>({id,label:id,currency:'usd',unitAmount:500,credits:5000,model_name:'private-fixture'})),
     orders:[],ledger:[{created_at:1000,delta:4,kind:'refund',reason:'reservation_release',reference_id:'safe-ticket',completion_tokens:123}],
     model_name:'private-fixture'
   }));
   assert.equal(page.kind,'available');
-  assert.deepEqual(page.account.creditRanges.studentHint,{min:3,max:5});
+  assert.deepEqual(page.account.creditRanges.studentHint,{min:3,max:4});
   assert.equal(page.account.ledger[0].label,'按实际用量退差');
   assert.doesNotMatch(JSON.stringify(page),/private-fixture|model_name|completion_tokens/);
 });

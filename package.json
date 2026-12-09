@@ -10,9 +10,6 @@
     "type": "git",
     "url": "git+https://github.com/Lparksi/accepted-win-hydro-plugin.git"
   },
-  "bugs": {
-    "url": "https://github.com/Lparksi/accepted-win-hydro-plugin/issues"
-  },
   "keywords": [
     "hydrooj",
     "hydro",

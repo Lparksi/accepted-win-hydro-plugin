@@ -50,7 +50,7 @@
         <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
         <input type="hidden" name="requestId" value="{{ requestId }}">
         <input type="hidden" name="fromView" value="workbench">
-        <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}7–10{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+        <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
       <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--secondary aw-btn--full" data-aw-loading-text="正在创建周报任务…">
           <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           <span>发起手动周报任务</span>

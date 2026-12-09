@@ -108,7 +108,7 @@ function amount(value: number, currency: string) {
 function date(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? new Date(value).toISOString().slice(0,16).replace('T',' ')+' UTC' : '';
 }
-const creditDefaults = { testdata:{min:13,max:20}, weeklyReport:{min:7,max:10}, studentHint:{min:3,max:5} } as const;
+const creditDefaults = { testdata:{min:11,max:16}, weeklyReport:{min:6,max:8}, studentHint:{min:3,max:4} } as const;
 export function creditRanges(value:unknown) {
   const raw=shape(value);
   const range=(name:keyof typeof creditDefaults)=>{

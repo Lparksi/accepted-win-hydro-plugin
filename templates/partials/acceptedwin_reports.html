@@ -10,7 +10,7 @@
       <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
       <input type="hidden" name="requestId" value="{{ requestId }}">
       <input type="hidden" name="fromView" value="reports">
-      <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}7–10{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+      <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
       <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
         <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>手动生成本周报告</span>
@@ -192,7 +192,7 @@
     <input type="hidden" name="acceptedWinCsrf" value="{{ acceptedWinCsrf }}">
     <input type="hidden" name="requestId" value="{{ requestId }}">
     <input type="hidden" name="fromView" value="reports">
-    <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}7–10{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
+    <p class="aw-cost">参考消耗 {% if quota and quota.creditRanges and quota.creditRanges.weeklyReport %}{{ quota.creditRanges.weeklyReport.min }}–{{ quota.creditRanges.weeklyReport.max }}{% else %}6–8{% endif %} 积分；按实际用量结算，失败自动全额退还。</p>
       <button type="submit" name="action" value="weekly-report" class="aw-btn aw-btn--primary" data-aw-loading-text="正在创建周报任务…">
       <svg class="aw-svg aw-svg--sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       <span>立即手动生成首份周报</span>
