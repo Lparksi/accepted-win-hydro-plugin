@@ -8,23 +8,18 @@ const {createServer}=require('node:http');
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {setTimeout:sleep}=require('node:timers/promises');
-const {checkoutCards}=require('../dist/billing.js');
+const {render}=require('../tools/visual/fixture.cjs');
 
 test('Chromium preserves retry intent and opens a different plan after bfcache return',
   {skip:!process.env.TEST_CHROMIUM,timeout:45000},async t=>{
   const profile=await fs.mkdtemp(join(tmpdir(),'accepted-billing-'));
-  const component=await fs.readFile(join(__dirname,'../templates/partials/acceptedwin_checkout.html'),'utf8');
-  const template=await fs.readFile(join(__dirname,'../templates/acceptedwin_billing.html'),'utf8');
-  const form=template.match(/<form method="post" data-aw-checkout>[\s\S]*?<\/form>/)[0];
   const orders=new Map();let posts=0,gets=0;
   const server=createServer(async(req,res)=>{
     if(req.url==='/billing' && req.method==='GET'){
       gets++;
-      const cards=checkoutCards(['trial','standard','school'].map(id=>({id,label:id,currency:'usd',unitAmount:500,credits:5})));
-      const html=cards.map(plan=>form.replace(/{{ plan\.(\w+) }}/g,(_,field)=>plan[field])
-        .replace('{{ account.mode }}','test').replace('{{ acceptedWinCsrf }}','fixture')).join('');
+      const html=render('billing','catalog');
       res.setHeader('Content-Type','text/html; charset=utf-8');
-      return res.end(html+component+'<script>addEventListener("pageshow",e=>document.body.dataset.restored=String(e.persisted))</script>');
+      return res.end(html+'<script>addEventListener("pageshow",e=>document.body.dataset.restored=String(e.persisted))</script>');
     }
     if(req.url==='/billing' && req.method==='POST'){
       let body='';for await(const chunk of req)body+=chunk;
@@ -56,16 +51,71 @@ test('Chromium preserves retry intent and opens a different plan after bfcache r
   function call(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;requests.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
   async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error('browser script error');return r.result.value;}
   const back=async()=>{await evaluate('history.back()');await until(()=>evaluate('location.pathname==="/billing" && document.body?.dataset.restored==="true"'));};
-  const buy=async(i,plan,resume=false,twice=false)=>{
-    await evaluate(`(()=>{const f=document.querySelectorAll("form")[${i}],b=f.querySelector("${resume?'[data-aw-resume]':'button'}");b.click();${twice?'b.click();':''}})()`);
+  const formSelector = 'form[data-aw-checkout]';
+  const dialogSelector = 'dialog[role=dialog][aria-modal=true]';
+  const buttons = (index, resume) =>
+    `document.querySelectorAll('${formSelector}')[${index}].querySelector('${resume ? '[data-aw-resume]' : 'button'}')`;
+  const keys = () => evaluate(`Array.from(document.querySelectorAll('${formSelector}'), f => f.elements.requestId.value)`);
+  const press = async (key, code) => {
+    for (const type of ['keyDown','keyUp']) {
+      await call('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code,
+        text:key==='Enter' && type==='keyDown'?'\r':''});
+    }
+  };
+  const open = async (index, resume=false, twice=false) => {
+    const button = buttons(index,resume);
+    await evaluate(button+'.click()'+(twice?';'+button+'.click()':''));
+    await until(()=>evaluate(`document.querySelector('${dialogSelector}').open`));
+    assert.equal(await evaluate('document.activeElement.value'),'cancel');
+  };
+  const buy = async (index,plan,resume=false,twice=false) => {
+    await open(index,resume,twice);
+    const confirm = `document.querySelector('${dialogSelector} button[value=continue]')`;
+    await evaluate(confirm+'.click()'+(twice?';'+confirm+'.click()':''));
     await until(()=>evaluate('location.pathname==='+JSON.stringify('/receipt/'+plan)));
   };
   await call('Page.navigate',{url:origin+'/billing'});
-  await until(()=>evaluate('document.querySelectorAll("form").length===3'));
-  await buy(0,'trial',false,true);assert.equal(posts,1);
-  await back();await buy(1,'standard');assert.equal(orders.size,2);
-  await back();await buy(0,'trial',true);assert.equal(orders.size,2);
-  await back();await buy(0,'trial');assert.equal(orders.size,3);
+  await until(()=>evaluate(`document.querySelectorAll('${formSelector}').length===3`));
+  const initialKeys = await keys();
+  await until(()=>evaluate(buttons(2,false)+'.disabled===false'));
+  await evaluate(buttons(2,false)+'.focus()');
+  assert.equal(await evaluate('document.activeElement==='+buttons(2,false)),true);
+  await press('Enter',13);
+  await until(()=>evaluate(`document.querySelector('${dialogSelector}').open`));
+  assert.equal(await evaluate('document.activeElement.value'),'cancel');
+  await press('Escape',27);
+  await until(()=>evaluate('document.activeElement==='+buttons(2,false)));
+  assert.deepEqual(await keys(),initialKeys);
+  assert.equal(posts,0);
+
+  await buy(0,'starter',false,true);assert.equal(posts,1);
+  assert.equal(orders.get(initialKeys[0]),'starter');
+  await back();
+  const freshKeys = await keys();
+  assert.notEqual(freshKeys[0],initialKeys[0]);
+  assert.deepEqual(freshKeys.slice(1),initialKeys.slice(1));
+  await open(0,true);
+  await evaluate(`document.querySelector('${dialogSelector} button[value=cancel]').click()`);
+  await until(()=>evaluate('document.activeElement==='+buttons(0,true)));
+  assert.deepEqual(await keys(),freshKeys);
+  assert.equal(posts,1);
+  await buy(1,'classroom');assert.equal(orders.size,2);
+  assert.equal(orders.get(initialKeys[1]),'classroom');
+  await back();await buy(0,'starter',true);assert.equal(orders.size,2);
+  await back();await buy(0,'starter');assert.equal(orders.size,3);
   assert.equal(gets,1);assert.equal(posts,4);
-  console.log('Chromium: one billing GET, three persisted returns, four submitted POSTs, three distinct orders; double click and resume deduplicated.');
+  console.log('Chromium: 1 billing GET, 3 persisted returns, 4 confirmed local POSTs and 3 distinct orders.');
+});
+
+test('checkout confirmation renders its title, receipt policy and controls in both locales', () => {
+  for (const [language,title,body,continueText,cancel] of [
+    ['zh','付款前请确认',/美国有限责任公司[\s\S]*由 Stripe 生成的付款收据[\s\S]*不开具任何国家或地区的发票[\s\S]*使用 Stripe 收据入账/,'我知道了，继续付款','取消'],
+    ['en','Before you pay',/U\.S\. limited liability company[\s\S]*only the payment receipt generated by Stripe[\s\S]*do not issue invoices for any country or region[\s\S]*accounting records/,'I understand, continue to payment','Cancel'],
+  ]) {
+    const html=render('billing','catalog',undefined,language);
+    const dialog=html.match(/<dialog\b[\s\S]*?<\/dialog>/)[0];
+    for(const text of [title,'Veloryn Labs LLC',continueText,cancel]) assert.ok(dialog.includes(text),text);
+    assert.match(dialog,body);
+    assert.doesNotMatch(dialog,/acceptedwin_payment_/);
+  }
 });

@@ -8,16 +8,43 @@
     var hex = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   }
+  var dialog = document.getElementById('aw-payment-dialog');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  var confirming = false;
+  function confirmPayment(button, proceed) {
+    if (confirming) return;
+    confirming = true;
+    dialog.returnValue = '';
+    dialog.addEventListener('close', function () {
+      confirming = false;
+      button.focus();
+      if (dialog.returnValue === 'continue') proceed();
+    }, { once: true });
+    dialog.showModal();
+  }
+
   document.querySelectorAll('form[data-aw-checkout]').forEach(function (form) {
     var key = form.elements.requestId;
     var resume = form.querySelector('[data-aw-resume]');
+    var primary = form.querySelector('button[type=submit]');
+    var approved = false;
     var previous = '';
     var submitting = false;
     form.addEventListener('submit', function (event) {
       if (submitting) { event.preventDefault(); return; }
+      if (!approved) {
+        event.preventDefault();
+        var button = event.submitter || primary;
+        confirmPayment(button, function () {
+          approved = true;
+          try { form.requestSubmit(button); } finally { approved = false; }
+        });
+        return;
+      }
       if (event.submitter === resume && previous) key.value = previous;
       submitting = true;
     });
+    primary.disabled = false;
     window.addEventListener('pageshow', function (event) {
       if (!event.persisted || !submitting) return;
       previous = key.value;

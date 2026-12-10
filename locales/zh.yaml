@@ -16,3 +16,8 @@ acceptedwin_problem_create_checkbox: "创建题目后直接生成 20 组测试�
 acceptedwin_problem_create_note: "保存题目后打开预填表单，由你确认何时生成。"
 acceptedwin_problem_tools: "题目工具"
 acceptedwin_problem_back: "返回本题文件管理"
+
+acceptedwin_payment_title: "付款前请确认"
+acceptedwin_payment_notice: "Veloryn Labs LLC 是一家美国有限责任公司。付款后仅提供由 Stripe 生成的付款收据，不开具任何国家或地区的发票。付款前，请先确认贵机构可以使用 Stripe 收据入账。"
+acceptedwin_payment_continue: "我知道了，继续付款"
+acceptedwin_payment_cancel: "取消"
