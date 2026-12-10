@@ -164,18 +164,15 @@ test('Chromium posts the reopened checkout on keyboard confirmation, independent
       await dialog.waitFor();
       await page.keyboard.press('Tab');
       assert.equal(await page.locator(':focus').innerText(),'我知道了，继续付款');
-      await page.evaluate(() => {
-        window.checkoutEvents = [];
-        document.addEventListener('close', () => window.checkoutEvents.push('close'), {capture:true, once:true});
-        document.addEventListener('submit', event => {
-          if (event.target.matches('[data-aw-checkout]') && !event.defaultPrevented) window.checkoutEvents.push('post');
-        });
+      await dialog.evaluate(el => {
+        // Checkout must still post if its close notification never reaches the application.
+        document.addEventListener('close', event => {
+          if (event.target === el) event.stopImmediatePropagation();
+        }, {capture:true});
       });
       const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url() === billing);
       await page.keyboard.press('Enter');
       assert.equal((await response).status(),204);
-      await page.waitForFunction(() => window.checkoutEvents.includes('close'));
-      assert.deepEqual(await page.evaluate(() => window.checkoutEvents),['post','close']);
       assert.equal(posts.length,before+1);
       assert.equal(posts[before].get('requestId'),key);
       assert.equal(posts[before].get('packageId'),plan);
