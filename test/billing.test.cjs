@@ -176,20 +176,27 @@ test('each card keeps its retry key and bfcache distinguishes a fresh purchase f
   const listeners=[];
   const cards=['trial','standard','school'].map(id=>{
     const key={value:id},resume={hidden:true,focus(){}},primary={disabled:true,focus(){}};
-    return {
+    const card = {
       elements:{requestId:key},resume,primary,
       querySelector:selector=>selector==='[data-aw-resume]'?resume:primary,
       addEventListener(_,fn){this.submit=fn;},
       requestSubmit(button){assert.equal(submit(this,button),false);},
     };
+    primary.form=resume.form=card;
+    return card;
   });
   const script=readFileSync(join(__dirname,'../templates/partials/acceptedwin_checkout.html'),'utf8').replace(/<\/?script>/g,'');
-  const dialog={showModal(){this.open=true;},addEventListener(_,fn){this.onClose=fn;}};
-  function close(value) {
+  let dialogSubmit;
+  const dialog={
+    showModal(){this.open=true;},
+    close(){this.open=false;},
+    querySelector(){return {addEventListener(_,fn){dialogSubmit=fn;}};},
+    addEventListener(_,fn){this.onClose=fn;},
+  };
+  function choose(value) {
     assert.ok(dialog.open);
-    dialog.open=false;
-    dialog.returnValue=value;
-    dialog.onClose();
+    dialogSubmit({submitter:{value},preventDefault(){}});
+    assert.equal(dialog.open,false);
   }
   vm.runInNewContext(script,{document:{getElementById:()=>dialog,querySelectorAll:()=>cards},window:{addEventListener:(_,fn)=>listeners.push(fn)},crypto:require('node:crypto')});
   const orders=new Map();
@@ -200,13 +207,18 @@ test('each card keeps its retry key and bfcache distinguishes a fresh purchase f
   }
   function confirm(card, button) {
     assert.equal(submit(card,button),true);
-    close('continue');
+    choose('continue');
   }
   assert.equal(submit(cards[2]),true);
-  close('cancel');
+  choose('cancel');
   assert.equal(orders.size,0);
   assert.equal(cards[2].elements.requestId.value,'school');
-  confirm(cards[0]);
+  // A second attempt can open even before the prior close notification arrives.
+  assert.equal(submit(cards[0]),true);
+  dialog.onClose();
+  assert.equal(orders.size,0);
+  choose('continue');
+  assert.equal(orders.size,1);
   assert.equal(submit(cards[0]),true);
   assert.equal(dialog.open,false);
   listeners.forEach(fn=>fn({persisted:true}));

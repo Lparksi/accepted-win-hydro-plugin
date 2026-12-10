@@ -119,3 +119,65 @@ test('checkout confirmation renders its title, receipt policy and controls in bo
     assert.doesNotMatch(dialog,/acceptedwin_payment_/);
   }
 });
+
+test('Chromium posts the reopened checkout on keyboard confirmation, independently of the close event',
+  {skip:!process.env.TEST_CHROMIUM}, async t => {
+    const { chromium } = require('playwright-core');
+    const browser = await chromium.launch({
+      executablePath: process.env.TEST_CHROMIUM,
+      chromiumSandbox: process.env.TEST_CHROMIUM_NO_SANDBOX !== '1',
+      args: ['--disable-dev-shm-usage'],
+    });
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const posts = [];
+    const billing = 'http://127.0.0.1/billing';
+    await page.route('**/*', async route => {
+      const req = route.request();
+      if (req.url() !== billing) return route.abort();
+      if (req.method() === 'POST') {
+        posts.push(new URLSearchParams(req.postData()));
+        return route.fulfill({status:204});
+      }
+      return route.fulfill({contentType:'text/html; charset=utf-8', body:render('billing','catalog')});
+    });
+
+    for (const dismissKey of ['Enter', 'Escape']) {
+      await page.goto(billing);
+      const form = page.locator('form[data-aw-checkout]').nth(1);
+      const trigger = form.locator('button').first();
+      const key = await form.locator('[name=requestId]').inputValue();
+      const plan = await form.locator('[name=packageId]').inputValue();
+      const before = posts.length;
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', {name:'付款前请确认'});
+      await dialog.waitFor();
+      assert.equal(await page.locator(':focus').innerText(),'取消');
+      await page.keyboard.press(dismissKey);
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await trigger.evaluate(el => el === document.activeElement),true);
+      assert.equal(await form.locator('[name=requestId]').inputValue(),key);
+      assert.equal(posts.length,before);
+
+      await page.keyboard.press('Enter');
+      await dialog.waitFor();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator(':focus').innerText(),'我知道了，继续付款');
+      await page.evaluate(() => {
+        window.checkoutEvents = [];
+        document.addEventListener('close', () => window.checkoutEvents.push('close'), {capture:true, once:true});
+        document.addEventListener('submit', event => {
+          if (event.target.matches('[data-aw-checkout]') && !event.defaultPrevented) window.checkoutEvents.push('post');
+        });
+      });
+      const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url() === billing);
+      await page.keyboard.press('Enter');
+      assert.equal((await response).status(),204);
+      await page.waitForFunction(() => window.checkoutEvents.includes('close'));
+      assert.deepEqual(await page.evaluate(() => window.checkoutEvents),['post','close']);
+      assert.equal(posts.length,before+1);
+      assert.equal(posts[before].get('requestId'),key);
+      assert.equal(posts[before].get('packageId'),plan);
+    }
+  });
