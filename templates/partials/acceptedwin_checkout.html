@@ -8,16 +8,46 @@
     var hex = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   }
+  var dialog = document.getElementById('aw-payment-dialog');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  var trigger = null;
+  var approvedButton = null;
+  dialog.querySelector('form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!dialog.open) return;
+    var button = trigger;
+    dialog.close();
+    if (!event.submitter || event.submitter.value !== 'continue') {
+      button.focus();
+      return;
+    }
+    approvedButton = button;
+    try { button.form.requestSubmit(button); } finally { approvedButton = null; }
+  });
+  dialog.addEventListener('close', function () {
+    if (!dialog.open && trigger) trigger.focus();
+  });
+
   document.querySelectorAll('form[data-aw-checkout]').forEach(function (form) {
     var key = form.elements.requestId;
     var resume = form.querySelector('[data-aw-resume]');
+    var primary = form.querySelector('button[type=submit]');
     var previous = '';
     var submitting = false;
     form.addEventListener('submit', function (event) {
       if (submitting) { event.preventDefault(); return; }
+      if (!approvedButton || event.submitter !== approvedButton) {
+        event.preventDefault();
+        if (!dialog.open) {
+          trigger = event.submitter || primary;
+          dialog.showModal();
+        }
+        return;
+      }
       if (event.submitter === resume && previous) key.value = previous;
       submitting = true;
     });
+    primary.disabled = false;
     window.addEventListener('pageshow', function (event) {
       if (!event.persisted || !submitting) return;
       previous = key.value;

@@ -1,4 +1,5 @@
 // Minimal Hydro layout. All plugin content is rendered by the shipped templates.
+const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const nunjucks = require('nunjucks');
 const {
@@ -48,7 +49,7 @@ const sampleCatalog = {
     weeklyReports: credits,
   })),
 };
-function render(view, state, catalog = sampleCatalog) {
+function render(view, state, catalog = sampleCatalog, language = 'zh') {
   if (!cases[view]?.includes(state)) throw Error('unknown fixture state');
   const url = (v, s) => '/fixture/' + v + '/' + (s || cases[v][0]);
   const manual = ['completed', 'pending', 'running', 'failed'].map((v, i) =>
@@ -109,6 +110,10 @@ function render(view, state, catalog = sampleCatalog) {
     if (state === 'no-balance') delete data.balance;
   } else if (view === 'billing') {
     tpl = view;
+    const locale = readFileSync(join(__dirname, '../../locales', language + '.yaml'), 'utf8');
+    const messages = new Map([...locale.matchAll(/^(acceptedwin_payment_\w+): (.+)$/gm)]
+      .map(([,key, value]) => [key, JSON.parse(value)]));
+    data._ = key => messages.get(key) ?? key;
     data.state = ['disabled', 'unavailable'].includes(state) ? state : 'available';
     const ledger = [
       { date: '2026-12-08 09:20 UTC', label: '任务扣费', delta: -1, reference: '任务 5AD11' },

@@ -175,25 +175,58 @@ test('each card keeps its retry key and bfcache distinguishes a fresh purchase f
   const vm=require('node:vm');
   const listeners=[];
   const cards=['trial','standard','school'].map(id=>{
-    const key={value:id},resume={hidden:true};
-    return {elements:{requestId:key},querySelector:()=>resume,addEventListener(_,fn){this.submit=fn;},resume};
+    const key={value:id},resume={hidden:true,focus(){}},primary={disabled:true,focus(){}};
+    const card = {
+      elements:{requestId:key},resume,primary,
+      querySelector:selector=>selector==='[data-aw-resume]'?resume:primary,
+      addEventListener(_,fn){this.submit=fn;},
+      requestSubmit(button){assert.equal(submit(this,button),false);},
+    };
+    primary.form=resume.form=card;
+    return card;
   });
   const script=readFileSync(join(__dirname,'../templates/partials/acceptedwin_checkout.html'),'utf8').replace(/<\/?script>/g,'');
-  vm.runInNewContext(script,{document:{querySelectorAll:()=>cards},window:{addEventListener:(_,fn)=>listeners.push(fn)},crypto:require('node:crypto')});
+  let dialogSubmit;
+  const dialog={
+    showModal(){this.open=true;},
+    close(){this.open=false;},
+    querySelector(){return {addEventListener(_,fn){dialogSubmit=fn;}};},
+    addEventListener(_,fn){this.onClose=fn;},
+  };
+  function choose(value) {
+    assert.ok(dialog.open);
+    dialogSubmit({submitter:{value},preventDefault(){}});
+    assert.equal(dialog.open,false);
+  }
+  vm.runInNewContext(script,{document:{getElementById:()=>dialog,querySelectorAll:()=>cards},window:{addEventListener:(_,fn)=>listeners.push(fn)},crypto:require('node:crypto')});
   const orders=new Map();
   function submit(card,button=null) {
     let prevented=false;card.submit({submitter:button,preventDefault(){prevented=true;}});
     if (!prevented) orders.set(card.elements.requestId.value,card);
     return prevented;
   }
-  assert.equal(submit(cards[0]),false);
+  function confirm(card, button) {
+    assert.equal(submit(card,button),true);
+    choose('continue');
+  }
+  assert.equal(submit(cards[2]),true);
+  choose('cancel');
+  assert.equal(orders.size,0);
+  assert.equal(cards[2].elements.requestId.value,'school');
+  // A second attempt can open even before the prior close notification arrives.
   assert.equal(submit(cards[0]),true);
+  dialog.onClose();
+  assert.equal(orders.size,0);
+  choose('continue');
+  assert.equal(orders.size,1);
+  assert.equal(submit(cards[0]),true);
+  assert.equal(dialog.open,false);
   listeners.forEach(fn=>fn({persisted:true}));
-  assert.equal(submit(cards[1]),false);
+  confirm(cards[1]);
   assert.equal(orders.size,2);
-  assert.equal(submit(cards[0],cards[0].resume),false);
+  confirm(cards[0],cards[0].resume);
   assert.equal(orders.size,2);
   listeners.forEach(fn=>fn({persisted:true}));
-  assert.equal(submit(cards[0]),false);
+  confirm(cards[0]);
   assert.equal(orders.size,3);
 });

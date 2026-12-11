@@ -38,7 +38,7 @@
           <input type="hidden" name="currency" value="{{ plan.currency }}">
           <input type="hidden" name="unitAmount" value="{{ plan.unitAmount }}">
           <input type="hidden" name="credits" value="{{ plan.credits }}">
-          <button type="submit" class="primary rounded button aw-btn aw-btn--primary">选择 {{ plan.label }}，前往 Stripe 结账</button>
+          <button type="submit" disabled class="primary rounded button aw-btn aw-btn--primary">选择 {{ plan.label }}，前往 Stripe 结账</button>
           <button type="submit" data-aw-resume hidden>继续上次结账</button>
         </form>{% endif %}
       </article>{% endfor %}</div>
@@ -106,6 +106,19 @@
     </section>
     {% endif %}
   </section>
+  {% if state == 'available' and account.checkoutEnabled %}
+  <dialog class="aw-payment-dialog" id="aw-payment-dialog" role="dialog" aria-modal="true"
+          aria-labelledby="aw-payment-title" aria-describedby="aw-payment-notice">
+    <form method="dialog" class="aw-stack-md">
+      <h2 class="section__title aw-title-lg" id="aw-payment-title">{{ _('acceptedwin_payment_title') }}</h2>
+      <p class="aw-body-md" id="aw-payment-notice">{{ _('acceptedwin_payment_notice') }}</p>
+      <div class="aw-row">
+        <button class="rounded button" value="cancel" autofocus>{{ _('acceptedwin_payment_cancel') }}</button>
+        <button class="primary rounded button" value="continue">{{ _('acceptedwin_payment_continue') }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% include 'partials/acceptedwin_checkout.html' %}
+  {% endif %}
 </div>
-{% include 'partials/acceptedwin_checkout.html' %}
 {% endblock %}
