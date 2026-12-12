@@ -1,0 +1,26 @@
+<script>
+(function () {
+  const section = document.currentScript?.closest('section');
+  if (!section) return;
+  const form = section.querySelector('form[data-aw-wait]');
+  if (!form || form.dataset.bound) return;
+  form.dataset.bound = '1';
+  const button = form.querySelector('button[type="submit"]');
+  const status = form.querySelector('[role="status"]');
+  function reset() {
+    form.removeAttribute('aria-busy');
+    button.removeAttribute('aria-disabled');
+    status.textContent = '';
+  }
+  form.addEventListener('submit', function (event) {
+    if (form.hasAttribute('aria-busy')) { event.preventDefault(); return; }
+    if (event.defaultPrevented) return;
+    // Keep the named submit button in the native POST body.
+    form.setAttribute('aria-busy','true');
+    button.setAttribute('aria-disabled','true');
+    status.textContent = form.dataset.awWait;
+    queueMicrotask(function () { if (event.defaultPrevented) reset(); });
+  });
+  window.addEventListener('pageshow',reset);
+})();
+</script>

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createDecipheriv, randomUUID } from 'node:crypto';
 import { mac, request, type Connection } from './client';
 
 type Fields = Record<string,unknown>;
@@ -46,7 +46,8 @@ const categories = ['boundary','logic','complexity','memory','runtime','compile'
 type Category = typeof categories[number];
 type Hint = {level:Level;category:Category;summary:string;checkpoints:string[];nextStep:string;creditsCharged:number;
   counterexample?:{input:string;expectedBehavior:string}};
-type Cache = {state:'pending'|'complete';lease?:string;startedAt?:Date;usageKey?:string;hint?:Hint};
+type Receipt = {id:string; cost:number; proof:string};
+type Cache = {sealed?:string;receipt?:Receipt; expired?:boolean; state:'pending'|'complete';lease?:string;startedAt?:Date;usageKey?:string;hint?:Hint};
 
 export interface HintPorts {
   Handler:new (...args:never[])=>HintPage;
@@ -99,6 +100,44 @@ function normalizeHint(value:unknown,level:Level):Hint|undefined {
   if (level===1) return v.counterexample===undefined ? base : undefined;
   const c=shape(v.counterexample);
   if (c && safeText(c.input,512) && safeText(c.expectedBehavior,512)) return {...base,counterexample:{input:c.input,expectedBehavior:c.expectedBehavior}};
+}
+
+function parseReceipt(value: unknown): Receipt | undefined {
+  const r = shape(value);
+  if (!r || typeof r.id !== 'string' || !/^[a-f0-9-]{36}$/.test(r.id)
+    || typeof r.proof !== 'string' || !/^[a-f0-9]{64}$/.test(r.proof)
+    || typeof r.cost !== 'number' || !Number.isSafeInteger(r.cost) || r.cost < 1) return;
+  return {id:r.id, cost:r.cost, proof:r.proof};
+}
+
+// Only this signed receipt crosses the network on retry, never the student's code.
+async function confirmSaved(cfg: HintConnection, domainId:string, requestKey:string, level:Level, row:Cache, cache:Collection, limits:Collection) {
+  const receipt=parseReceipt(row.receipt);
+  if (!receipt || !row.sealed) return;
+  const body = JSON.stringify({delivery:'ack-v1',domainId,requestKey,...receipt});
+  const filter={_id:requestKey,state:'complete','receipt.id':receipt.id};
+  const unset={receipt:'',sealed:'',usageKey:'',lease:''};
+  for (let attempt=0; attempt<2; attempt++) {
+    const response = await request(cfg,'POST',path,body,true,3500).catch(()=>null);
+    if (!response) continue;
+    const result = shape(await readBoundedJson(response));
+    if (response.status===409 && result?.error==='delivery_expired') {
+      if(row.usageKey && row.lease) await limits.updateOne({_id:row.usageKey},{$pull:{slots:row.lease}});
+      await cache.updateOne(filter,{$unset:unset,$set:{expired:true}});
+      return;
+    }
+    if (response.ok && result?.creditsCharged===receipt.cost && typeof result.unlock==='string'
+      && /^[a-f0-9]{64}$/.test(result.unlock)) {
+      const [,iv,tag,data]=row.sealed.split('.');
+      const cipher=createDecipheriv('aes-256-gcm',Buffer.from(result.unlock,'hex'),Buffer.from(iv!,'base64url'))
+        .setAAD(Buffer.from(receipt.id)).setAuthTag(Buffer.from(tag!,'base64url'));
+      const dataBytes=Buffer.concat([cipher.update(Buffer.from(data!,'base64url')),cipher.final()]);
+      const hint=normalizeHint({...JSON.parse(dataBytes.toString('utf8')),creditsCharged:receipt.cost},level);
+      if(hint) await cache.updateOne(filter,{$unset:unset,$set:{hint,expired:false}});
+      return;
+    }
+    if (response.status<500 && response.ok===false) break;
+  }
 }
 
 async function readBoundedJson(response:Response) {
@@ -164,7 +203,10 @@ export function registerStudentHints(ports:HintPorts) {
     JSON.stringify(['hint-record-v1',cfg.apiBase,cfg.siteKey,domain,rid]));
   const previous=async (recordKey:string,level:Level)=>{
     const row=await hintCache().findOne<Cache>({_id:recordKey+':'+level});
-    return row?.state==='complete' ? normalizeHint(row.hint,level) : undefined;
+    if (row?.state!=='complete') return;
+    if (row.receipt || row.expired) return {pending:!!row.receipt,expired:!!row.expired};
+    const hint=normalizeHint(row.hint,level);
+    return hint && {...hint,pending:false,expired:false};
   };
 
   ports.onRecord(async page=>{
@@ -192,7 +234,7 @@ export function registerStudentHints(ports:HintPorts) {
     fail(status:number,message:string,rid?:string) {
       this.response.status=status;
       this.response.template='acceptedwin_hint_result.html';
-      this.response.body={message,backUrl:rid?this.url('record_detail',{rid}):''};
+      this.response.body={message,backUrl:rid?this.url('record_detail',{rid})+'#aw-hint-heading':''};
     }
 
     async post() {
@@ -205,7 +247,7 @@ export function registerStudentHints(ports:HintPorts) {
       if (rawLevel!=='1' && rawLevel!=='2') return this.fail(400,'请返回提交记录，重新选择要看的提示。',rid);
       const level:Level=rawLevel==='1'?1:2;
       const fail=()=>this.fail(503,'暂时无法生成，请稍后再试',rid);
-      const back=()=>{ this.response.redirect=this.url('record_detail',{rid}); };
+      const back=()=>{ this.response.redirect=this.url('record_detail',{rid})+'#aw-hint-heading'; };
       try {
         const cfg=await ports.config();
         if(!scopeActive(cfg,domain))return denied();
@@ -219,9 +261,16 @@ export function registerStudentHints(ports:HintPorts) {
         const p=await ports.problem(domain,r.pid);
         if(!p || !ports.canViewProblem(p,this.user))return denied();
         const recordKey=key(cfg,domain,rid), requestKey=recordKey+':'+level;
-        if(await previous(recordKey,level))return back();
+        const existing=await previous(recordKey,level);
+        if(existing?.pending) {
+          const row=await hintCache().findOne<Cache>({_id:requestKey});
+          if(row) await confirmSaved(cfg,domain,requestKey,level,row,hintCache(),usage());
+          return back();
+        }
+        if(this.args.confirmOnly==='1') return back();
+        if(existing && !(existing.expired && this.args.regenerate==='1'))return back();
         const first=level===2?await previous(recordKey,1):undefined;
-        if(level===2&&!first)return this.fail(409,'先看看排查方向，再试小反例。',rid);
+        if(level===2&&(!first||first.pending||first.expired))return this.fail(409,'先看看排查方向，再试小反例。',rid);
         const verdict=verdictMap.get(r.status)!;
         const input=payloadFor(r,p,verdict);
         if(!input)return this.fail(400,'这次提交无法获取提示。请检查代码或题目中是否有链接、账号等个人信息。',rid);
@@ -233,7 +282,11 @@ export function registerStudentHints(ports:HintPorts) {
         await ensureUsageExpiry(limits);
         const fence={_id:requestKey,state:'pending',lease};
         try {
-          await cache.insertOne({_id:requestKey,state:'pending',lease,startedAt,usageKey});
+          if(existing?.expired) {
+            const claimed=await cache.updateOne({_id:requestKey,state:'complete',expired:true},
+              {$set:{state:'pending',lease,startedAt,usageKey}});
+            if(!claimed.matchedCount)return back();
+          } else await cache.insertOne({_id:requestKey,state:'pending',lease,startedAt,usageKey});
         } catch (e) {
           if(!duplicate(e))throw e;
           const row=await cache.findOne<Cache>({_id:requestKey});
@@ -260,28 +313,42 @@ export function registerStudentHints(ports:HintPorts) {
             ||latest.identityKey!==cfg.identityKey||!activeRecord||!authorized(this,activeRecord)
             ||activeRecord.status!==r.status||activeRecord.score!==r.score||activeRecord.lang!==r.lang||activeRecord.code!==r.code
             ||activeRecord.uid!==r.uid||activeRecord.pid!==r.pid||activeRecord.files?.code!==r.files?.code) return denied();
-          const body=JSON.stringify({domainId:domain,requestKey,recordKey,contest:false,level,...input,
-            ...(first?{previousCategory:first.category,previousSummary:first.summary}:{})});
+          const body=JSON.stringify({delivery:'confirm-v1',domainId:domain,requestKey,recordKey,contest:false,level,...input,
+            ...(first && 'category' in first && 'summary' in first?{previousCategory:first.category,previousSummary:first.summary}:{})});
           if(Buffer.byteLength(body)>24*1024)return this.fail(400,'这次提交的代码片段太长，无法获取提示。',rid);
           const response=await request(cfg,'POST',path,body,true,hintRequestTimeoutMs).catch(()=>null);
-          if(!response)return fail();
+          if(!response)return this.fail(503,'连接中断，请先返回记录查看。若未保存提示，预扣积分会在超时后自动退回，请两分钟后再试。',rid);
           if(!response.ok) {
-            await response.body?.cancel().catch(()=>{});
+            const reason=shape(await readBoundedJson(response))?.error;
+            if(reason==='hint_already_generated')return this.fail(409,'这条提示已结算，但本站没有缓存。请联系站点管理员核对账单，无需重复申请。',rid);
+            if(reason==='hint_in_progress')return this.fail(409,'上一条请求仍在处理中。请返回记录查看，若未显示，请两分钟后再试。',rid);
             if(response.status===402)return this.fail(402,'积分不足，请联系管理员充值',rid);
             if(response.status===409)return this.fail(409,'提示暂未准备好，请稍后回到提交记录查看。',rid);
             if(response.status===403)return denied();
             return fail();
           }
-          const hint=normalizeHint(await readBoundedJson(response),level);
-          if(!hint)return fail();
-          const saved=await cache.updateOne(fence,{$set:{state:'complete',hint},$unset:{lease:'',startedAt:'',usageKey:''}});
-          committed=saved.matchedCount===1;
+          const payload=shape(await readBoundedJson(response));
+          const receipt=parseReceipt(payload?.receipt);
+          if(payload?.receipt!==undefined && !receipt)return fail();
+          if(receipt) {
+            const sealed=payload?.sealed;
+            if(typeof sealed!=='string'||!/^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+$/.test(sealed))return fail();
+            const saved=await cache.updateOne(fence,{$set:{state:'complete',sealed,receipt,expired:false},$unset:{startedAt:''}});
+            committed=saved.matchedCount===1;
+            if(committed) await confirmSaved(cfg,domain,requestKey,level,{state:'complete',sealed,receipt,lease,usageKey},cache,limits).catch(()=>{});
+          } else {
+            const hint=normalizeHint(payload,level);
+            if(!hint)return fail();
+            const saved=await cache.updateOne(fence,{$set:{state:'complete',hint,expired:false},$unset:{lease:'',startedAt:'',usageKey:''}});
+            committed=saved.matchedCount===1;
+          }
           return committed?back():fail();
         } finally {
           if(!committed){
             // Never decrement another request; release only this lease's slot, then remove its pending claim.
             if(attempted)await limits.updateOne({_id:usageKey},{$pull:{slots:lease}});
-            await cache.deleteOne(fence);
+            if(existing?.expired) await cache.updateOne(fence,{$set:{state:'complete'},$unset:{lease:'',startedAt:'',usageKey:''}});
+            else await cache.deleteOne(fence);
           }
         }
       } catch { return fail(); }

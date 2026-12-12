@@ -11,7 +11,12 @@
   overflow-wrap:anywhere;
 }
 .aw-root .aw-main { display:grid; gap:1rem; min-width:0; }
-.aw-root .aw-main:focus { outline:0; }
+.aw-root :focus-visible { outline:2px solid #1268aa; outline-offset:3px; }
+.aw-root .aw-main > *, .aw-root .aw-card > *, .aw-root .aw-field > *, .aw-root .aw-plans > *, .aw-root .aw-grid-12 > * { min-width:0; }
+.aw-root .button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.aw-root .aw-banner--error { background:#fff6f5; border-color:#ecc6bf; }
+.aw-root .aw-banner--success { background:#f1fbf4; border-color:#bde3c8; }
+.aw-root .aw-banner--warning { background:#fff9eb; border-color:#e8d4a4; }
 .aw-root .aw-page-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; }
 .aw-root .aw-page-head p { margin:.35rem 0 0; }
 .aw-root .aw-subnav-inner { display:flex; flex-wrap:wrap; margin:0; }
@@ -133,6 +138,11 @@
   .aw-root .aw-mobile-only { display:flex !important; }
 }
 @media (max-width:639px) {
+  .aw-root .button, .aw-root .menu__link { min-height:44px; }
+  .aw-root .aw-field input, .aw-root .aw-field textarea, .aw-root .aw-field select { font-size:16px; max-width:100%; box-sizing:border-box; }
+  .aw-root .aw-settings-actions { flex-wrap:wrap; }
+  .aw-root .aw-settings-actions .button, .aw-root .aw-plan .button { width:100%; }
+  .aw-root .aw-payment-dialog { box-sizing:border-box; max-height:85vh; overflow-y:auto; }
   .aw-root .aw-billing-table { display:none; }
   .aw-root .aw-billing-cards { display:grid !important; gap:.6rem; margin:0; padding:0; list-style:none; }
   .aw-root .aw-billing-cards dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.35rem .75rem; margin:0; }

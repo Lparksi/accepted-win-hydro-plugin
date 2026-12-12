@@ -2,8 +2,9 @@
 <section class="aw-student-hint__result">
   <div class="aw-student-hint__result-head">
     <h3>{{ title }}</h3>
-    <span class="help-text">本次 {{ hint.creditsCharged | escape }} 积分</span>
+    <span class="help-text">{% if hint.pending %}待解锁 · 请核对结算{% elif hint.expired %}确认超时 · 未扣积分{% else %}本次 {{ hint.creditsCharged | escape }} 积分{% endif %}</span>
   </div>
+  {% if not hint.pending and not hint.expired %}
   {% set categories = {boundary:'边界条件',logic:'逻辑与流程',complexity:'运行效率',memory:'内存使用',runtime:'运行错误',compile:'编译问题',other:'排查方向'} %}
   <p><strong>{{ categories[hint.category] | default('排查方向') }}：</strong>{{ hint.summary | escape }}</p>
   <ol>{% for checkpoint in hint.checkpoints %}<li>{{ checkpoint | escape }}</li>{% endfor %}</ol>
@@ -13,35 +14,53 @@
     <p>{{ hint.counterexample.expectedBehavior | escape }}</p>
   {% endif %}
   <p><strong>下一步：</strong>{{ hint.nextStep | escape }}</p>
+  {% endif %}
 </section>
 {% endmacro %}
 
-{% macro awHintAction(hints, level, label) %}
-<form method="post" action="{{ hints.action | escape }}" class="aw-student-hint__form">
+{% macro awHintAction(hints, level, label, saved) %}
+<form method="post" action="{{ hints.action | escape }}" class="aw-student-hint__form" data-aw-wait="{% if saved.pending %}正在核对结算…{% else %}正在生成提示，可能需要约一分钟。请勿重复提交。{% endif %}">
   <input type="hidden" name="acceptedWinCsrf" value="{{ hints.csrf | escape }}">
   <input type="hidden" name="level" value="{{ level }}">
+  {% if saved.pending %}
+  <p>核对时只发送结算凭据，不会再次生成提示或重复扣费。</p>
+  <input type="hidden" name="confirmOnly" value="1">
+  <input type="hidden" name="consent" value="1">
+  {% else %}
+  {% if saved.expired %}
+  <input type="hidden" name="regenerate" value="1">
+  <p>上次确认超时，提示未解锁，已退回预扣积分和本次名额。重新生成会占用一次今日额度，并按新结果计费。</p>
+  {% endif %}
   <label><input type="checkbox" name="consent" value="1" required> 发送本次代码与题目信息获取提示</label>
-  <button type="submit" class="primary rounded button">{{ label }}</button>
+  {% endif %}
+  <button type="submit" class="primary rounded button">{% if saved.pending %}核对结算{% elif saved.expired %}重新生成并结算{% else %}{{ label }}{% endif %}</button>
+  <span role="status" aria-live="polite"></span>
 </form>
 {% endmacro %}
 
 <section class="section aw-student-hint" aria-labelledby="aw-hint-heading">
   <div class="section__header">
-    <h2 class="section__title" id="aw-hint-heading">调试提示</h2>
+    <h2 class="section__title" id="aw-hint-heading" tabindex="-1">调试提示</h2>
   </div>
   <div class="section__body typo">
-    <p>卡住时先看排查方向，需要时再看一个小反例，帮你自己找出问题。</p>
-    <p class="help-text">每次约 3–4 积分，失败不扣费</p>
+    {% if not awStudentHint.first %}<p>卡住时先看排查方向，需要时再看一个小反例，帮你自己找出问题。</p>{% endif %}
+    <p class="help-text">每次约 3–4 积分，失败不扣费。生成时会预扣积分，结算后退回差额。重看已保存的提示免费。</p>
     {% if awStudentHint.first %}
       {{ awHintResult(awStudentHint.first, '第 1 步：诊断方向') }}
-      {% if awStudentHint.second %}
+      {% if awStudentHint.first.pending or awStudentHint.first.expired %}
+        {{ awHintAction(awStudentHint, 1, '', awStudentHint.first) }}
+      {% elif awStudentHint.second %}
         {{ awHintResult(awStudentHint.second, '第 2 步：小反例与思路') }}
+        {% if awStudentHint.second.pending or awStudentHint.second.expired %}
+          {{ awHintAction(awStudentHint, 2, '', awStudentHint.second) }}
+        {% endif %}
       {% else %}
-        {{ awHintAction(awStudentHint, 2, '再看一个小反例') }}
+        {{ awHintAction(awStudentHint, 2, '再看一个小反例', {}) }}
       {% endif %}
     {% else %}
-      {{ awHintAction(awStudentHint, 1, '查看排查方向') }}
+      {{ awHintAction(awStudentHint, 1, '查看排查方向', {}) }}
     {% endif %}
   </div>
+  {% include "partials/acceptedwin_pending.html" %}
 </section>
 {% include "partials/acceptedwin_student_hint_styles.html" %}

@@ -5,4 +5,15 @@
 .aw-student-hint .aw-student-hint__result pre { max-width:100%; overflow:auto; }
 .aw-student-hint .aw-student-hint__form label { display:block; margin:.85rem 0 .4rem; }
 .aw-student-hint .aw-student-hint__form .button { white-space:normal; }
+.aw-student-hint #aw-hint-heading { scroll-margin-top:5rem; }
+.aw-student-hint .aw-student-hint__form label { display:flex; align-items:center; gap:.5rem; min-height:44px; cursor:pointer; }
+.aw-student-hint .aw-student-hint__form input[type=checkbox] { flex:none; width:18px; height:18px; margin:0; }
+.aw-student-hint .aw-student-hint__form [role=status]:not(:empty) { display:block; margin-top:.65rem; }
+.aw-student-hint .button[aria-disabled=true] { cursor:wait; opacity:.75; }
+.aw-student-hint :is(button,input,a):focus-visible { outline:2px solid #1268aa; outline-offset:3px; }
+.aw-student-hint .aw-student-hint__result li { margin-block:.35rem; }
+@media(max-width:639px) {
+  .aw-student-hint .button { width:100%; min-height:44px; box-sizing:border-box; }
+  .aw-student-hint .aw-student-hint__result pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+}
 </style>

@@ -87,7 +87,7 @@ test('only an opted-in owner or domain teacher with CSRF can request, with cache
     await early.post();assert.equal(early.response.status,409);
     assert.equal(env.calls.length,0);
     const first=env.setup();
-    await first.post();assert.equal(first.response.redirect,'/record_detail/'+'a'.repeat(24));
+    await first.post();assert.equal(first.response.redirect,'/record_detail/'+'a'.repeat(24)+'#aw-hint-heading');
     const teacher=env.setup(undefined,{},99,true);
     await teacher.post();assert.equal(env.calls.length,1);
     const second=env.setup(undefined,{level:'2'});
@@ -260,4 +260,61 @@ test('the signed request allows the entire server deadline plus transport margin
   finally { AbortSignal.timeout=timeout; }
   assert.equal(env.calls.length,1);
   assert.deepEqual(seen,[55000]);
+});
+
+function encryptedFixture(receipt){
+  const {createCipheriv}=require('node:crypto');
+  const iv=Buffer.alloc(12,3);
+  const cipher=createCipheriv('aes-256-gcm',Buffer.alloc(32,9),iv).setAAD(Buffer.from(receipt.id));
+  const data=Buffer.concat([cipher.update(JSON.stringify({level:1,category:'logic',summary:'检查循环范围',
+    checkpoints:['看起点','看终点'],nextStep:'手动模拟'})),cipher.final()]);
+  return Response.json({receipt,sealed:['v1',iv,cipher.getAuthTag(),data].map(v=>v.toString('base64url')).join('.')});
+}
+
+test('persist before ACK, recover a lost ACK without forwarding code or consuming another slot',async()=>{
+  const receipt={id:'a'.repeat(36),cost:3,proof:'b'.repeat(64)};
+  let attempts=0;
+  const env=fixture({respond:body=>{
+    if(body.delivery==='confirm-v1')return encryptedFixture(receipt);
+    assert.equal(body.delivery,'ack-v1');
+    assert.equal(env.collections.get('acceptedwin.hint_cache').get(body.requestKey).state,'complete');
+    assert.deepEqual(Object.keys(body).sort(),['cost','delivery','domainId','id','proof','requestKey']);
+    if(++attempts<3) throw new Error('lost ACK');
+    return Response.json({creditsCharged:3,unlock:Buffer.alloc(32,9).toString('hex')});
+  }});
+  await withFetch(env,async()=>{
+    const first=env.setup();await first.post();
+    const row=env.collections.get('acceptedwin.hint_cache').get(env.calls[0].body.requestKey);
+    assert.deepEqual(row.receipt,receipt);
+    assert.equal(row.hint,undefined);
+    assert.equal(attempts,2);
+    const confirm=env.setup(undefined,{confirmOnly:'1'});await confirm.post();
+    assert.equal(attempts,3);
+    assert.equal(row.receipt,undefined);
+    assert.equal(row.hint.creditsCharged,3);
+    await env.setup(undefined,{confirmOnly:'1'}).post();
+    assert.equal(env.calls.length,4);
+    assert.equal(env.calls.filter(c=>c.body.codeSnippet).length,1);
+  });
+});
+
+test('lost generation response leaves no local usage or ACK and a later attempt can succeed',async()=>{
+  let lost=true;
+  const env=fixture({respond:body=>{
+    if(lost){lost=false;throw new Error('dropped');}
+    if(body.delivery==='ack-v1')return Response.json({error:'delivery_expired'},{status:409});
+    return encryptedFixture({id:'a'.repeat(36),cost:2,proof:'f'.repeat(64)});
+  }});
+  await withFetch(env,async()=>{
+    const first=env.setup();await first.post();
+    assert.equal(first.response.status,503);
+    assert.equal(env.calls.length,1);
+    assert.equal(env.collections.get('acceptedwin.hint_cache').size,0);
+    await env.setup().post();
+    const row=env.collections.get('acceptedwin.hint_cache').get(env.calls[0].body.requestKey);
+    assert.equal(row.expired,true);
+    assert.equal(row.receipt,undefined);
+    await env.setup().post();
+    assert.equal(env.calls.length,3);
+  });
 });

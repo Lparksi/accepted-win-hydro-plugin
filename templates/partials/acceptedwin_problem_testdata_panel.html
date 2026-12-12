@@ -10,7 +10,7 @@
     <p><strong>{{ _('acceptedwin_problem_current') }}</strong>{{ awProblemTestdata.title | escape }} <code>{{ awProblemTestdata.pid | escape }}</code></p>
     {% endif %}
     {% if awProblemTestdata.task %}
-    <p>{{ _('acceptedwin_problem_state') }}<strong>{{ awProblemTestdata.task.statusLabel | escape }}</strong></p>
+    <p role="status">{{ _('acceptedwin_problem_state') }}<strong>{{ awProblemTestdata.task.statusLabel | escape }}</strong></p>
     {% if awProblemTestdata.task.status == 'completed' %}
     <form method="post" action="{{ awProblemTestdata.postUrl | escape }}">
       <input type="hidden" name="acceptedWinCsrf" value="{{ awProblemTestdata.csrf | escape }}">
@@ -25,7 +25,7 @@
     {% endif %}
     {% endif %}
     {% if not awProblemTestdata.task or awProblemTestdata.task.status == 'failed' %}
-    <form method="post" action="{{ awProblemTestdata.postUrl | escape }}">
+    <form data-aw-wait="{{ _('acceptedwin_problem_submitting') | escape }}" method="post" action="{{ awProblemTestdata.postUrl | escape }}">
       <input type="hidden" name="acceptedWinCsrf" value="{{ awProblemTestdata.csrf | escape }}">
       <input type="hidden" name="formProof" value="{{ awProblemTestdata.formProof | escape }}">
       <input type="hidden" name="requestId" value="{{ awProblemTestdata.requestId | escape }}">
@@ -34,7 +34,9 @@
       </label></p>
       <p class="help-text">{{ _('acceptedwin_problem_credit_estimate') }}</p>
       <button type="submit" class="primary rounded button" name="action" value="generate">{{ _('acceptedwin_problem_generate') }}</button>
+      <span role="status" aria-live="polite"></span>
     </form>
+    {% include "partials/acceptedwin_pending.html" %}
     {% endif %}
   </div>
 </section>
