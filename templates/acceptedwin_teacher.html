@@ -5,6 +5,7 @@
   {% include "partials/acceptedwin_nav.html" %}
 
   <main id="aw-content" class="aw-main" tabindex="-1">
+    <div class="aw-banner aw-banner--warning aw-hidden" role="status" aria-live="polite" data-aw-sync-notice></div>
     {% if message %}
     <div class="aw-banner aw-banner--{{ messageTone or 'info' }}" role="{% if messageTone == 'error' %}alert{% else %}status{% endif %}" data-aw-banner="{{ messageTone or 'info' }}">
       <div class="aw-banner-lead">

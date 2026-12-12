@@ -112,6 +112,13 @@
   const regionSelector = '[data-aw-poll-region]';
   const active = '[data-aw-task-status="pending"],[data-aw-task-status="running"]';
   let timer, controller, suspended = false;
+  const notice = root.querySelector('[data-aw-sync-notice]');
+  function showSyncNotice(message) {
+    if (!notice || document.hidden) return;
+    notice.classList.toggle('aw-hidden', !message);
+    if (notice.textContent !== message) notice.textContent = message;
+  }
+  const retryNotice = '暂时无法更新任务状态，当前显示上次结果。页面将自动重试，无需重新提交。';
   function stop() {
     clearTimeout(timer);
     if (controller) controller.abort();
@@ -130,16 +137,25 @@
     const deadline = setTimeout(() => controller?.abort(), 20000);
     try {
       const response = await fetch(region.dataset.awRefresh, {cache:'no-store',redirect:'error',signal:controller.signal});
-      if (response.status === 401 || response.status === 403) { suspended=true; return; }
-      if (!response.ok) return;
+      if (response.status === 401 || response.status === 403) {
+        suspended=true;
+        showSyncNotice('登录已过期或权限已变更。请刷新页面并确认账号权限。');
+        return;
+      }
+      if (!response.ok) { showSyncNotice(retryNotice); return; }
       const doc = new DOMParser().parseFromString(await response.text(),'text/html');
       const next = doc.querySelector(regionSelector);
-      if (!next || doc.querySelector('[data-aw-page]')?.dataset.awPage !== root.dataset.awPage) { suspended=true; return; }
+      if (!next || doc.querySelector('[data-aw-page]')?.dataset.awPage !== root.dataset.awPage) {
+        suspended=true;
+        showSyncNotice('自动更新已停止，请刷新页面查看最新状态。');
+        return;
+      }
       if (document.hidden || suspended || controller.signal.aborted) return;
       const selected = region.querySelector('[data-aw-filter][aria-pressed="true"]')?.dataset.awFilter;
       const focus = region.contains(document.activeElement) ? document.activeElement : null;
       const controls = 'a[href],button,input:not([type="hidden"])';
       const key = node => [node.tagName,node.getAttribute('href'),node.name,node.value,node.dataset.awFilter].join('|');
+      showSyncNotice('');
       region.replaceWith(next);
       bind(next);
       if (selected) [...next.querySelectorAll('[data-aw-filter]')].find(b=>b.dataset.awFilter===selected)?.click();
@@ -147,7 +163,9 @@
         const same = [...next.querySelectorAll(controls)].find(el=>key(el)===key(focus));
         (same || root.querySelector('#aw-content'))?.focus({preventScroll:true});
       }
-    } catch { /* Retry transient failures while the page remains visible. */ }
+    } catch {
+      if (!suspended && !document.hidden) showSyncNotice(retryNotice);
+    }
     finally { clearTimeout(deadline); controller=null; schedule(); }
   }
   document.addEventListener('visibilitychange',()=>document.hidden ? stop() : schedule());
